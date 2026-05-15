@@ -112,22 +112,86 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   position: relative;
   height: 100vh;
   overflow: hidden;
-  background: #111;
+  background: var(--paper);
 }
-.hero__img {
+
+/* ---------- Carousel 3D ---------- */
+
+.c3d {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center;
-  will-change: transform;
-  transform: scale(1.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  cursor: grab;
+  z-index: 1;
 }
-.hero__shade {
+.c3d:active { cursor: grabbing; }
+
+.c3d__ring {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.c3d__card {
   position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.4) 100%);
+  width: 180px;
+  margin-left: -90px;
+  margin-top: -126px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
 }
+
+.c3d__inner {
+  width: 180px;
+  height: 252px;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+}
+
+.c3d__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.c3d__label {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 24px 12px 10px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.55) 0%, transparent 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.c3d__place {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(240,238,233,0.92);
+}
+
+.c3d__year {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(240,238,233,0.55);
+}
+
+/* ---------- Hero text overlays ---------- */
+
 .hero__name {
   position: absolute;
   left: var(--side-pad);
@@ -136,11 +200,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-size: clamp(72px, 13vw, 200px);
   font-weight: 200;
   letter-spacing: -0.02em;
-  color: #f0eee9;
+  color: var(--ink);
   line-height: 0.9;
   user-select: none;
   display: flex;
+  z-index: 10;
 }
+
 .hero__meta {
   position: absolute;
   left: var(--side-pad);
@@ -150,13 +216,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   line-height: 2;
-  color: #f0eee9cc;
+  color: var(--ink-soft);
+  z-index: 10;
 }
 .hero__meta .row {
   display: flex;
   gap: 18px;
   align-items: center;
 }
+
 .hero__scroll {
   position: absolute;
   right: var(--side-pad);
@@ -169,12 +237,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #f0eee9cc;
+  color: var(--ink-mute);
+  z-index: 10;
 }
 .hero__scroll .bar {
   width: 1px;
   height: 60px;
-  background: rgba(240,238,233,0.4);
+  background: rgba(42,40,38,0.2);
   position: relative;
   overflow: hidden;
 }
@@ -185,7 +254,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: #f0eee9;
+  background: var(--ink);
   animation: scrollHint 2s cubic-bezier(.4,0,.2,1) infinite;
 }
 @keyframes scrollHint {
@@ -193,6 +262,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   50%  { top: 0%; }
   100% { top: 100%; }
 }
+
 .hero__index {
   position: absolute;
   right: var(--side-pad);
@@ -201,8 +271,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f0eee9;
-  opacity: 0.5;
+  color: var(--ink-mute);
+  z-index: 10;
 }
 
 /* ---------- Section header band ---------- */

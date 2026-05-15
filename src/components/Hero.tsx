@@ -1,10 +1,8 @@
-import { useRef, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { photoSrc, NIKO_HERO } from '../data/photos';
+import { Carousel3D } from './Carousel3D';
 
 export function Hero() {
-  const heroBg = photoSrc(NIKO_HERO.seed, 2400, 1600);
-  const imgRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -12,34 +10,11 @@ export function Hero() {
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    let raf: number;
-    const onScroll = () => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        if (!imgRef.current) return;
-        const y = window.scrollY;
-        if (y > window.innerHeight) return;
-        imgRef.current.style.transform = `scale(1.05) translateY(${y * 0.25}px)`;
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
   const inCls = mounted ? ' is-in' : '';
 
   return (
     <section className="hero" data-screen-label="01 Hero">
-      <div
-        ref={imgRef}
-        className={'hero__img reveal-clip' + inCls}
-        style={{ backgroundImage: `url(${heroBg})`, '--rd': '200ms' } as CSSProperties}
-      />
-      <div className="hero__shade" />
+      <Carousel3D />
 
       <div className="hero__meta">
         <div className={'row reveal' + inCls} style={{ '--rd': '1500ms' } as CSSProperties}>
@@ -47,7 +22,6 @@ export function Hero() {
         </div>
         <div className={'row reveal' + inCls} style={{ '--rd': '1600ms' } as CSSProperties}>
           <span
-            className="reveal-line is-in"
             style={{ display: 'inline-block', width: 36, height: 1, background: 'currentColor', opacity: 0.5 } as CSSProperties}
           />
           <span>Lisbon · Worldwide</span>
