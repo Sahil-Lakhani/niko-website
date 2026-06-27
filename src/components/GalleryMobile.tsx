@@ -78,7 +78,7 @@ function MobileTile({ photo, globalIndex, onClick }: {
     >
       <img
         className="gm__img"
-        src={photoSrc(photo.seed, 600, photo.h)}
+        src={photoSrc(photo.seed, 600, Math.round(600 * photo.h / photo.w))}
         alt={`${photo.place} ${photo.year}`}
         loading="lazy"
       />
@@ -96,7 +96,7 @@ export function GalleryMobile() {
   const handleClose = useCallback(() => setOpen(-1), []);
 
   // Build rows: every index divisible by 3 (0-based) starts a pair row
-  // Pattern: full, full, pair(2+3), full, full, pair(6+7), …
+  // Pattern: full, full, pair(2+3), full, pair(5+6), full, pair(8+9), …
   const rows: Array<{ type: 'single'; idx: number } | { type: 'pair'; idx: [number, number] }> = [];
   let i = 0;
   while (i < photos.length) {
