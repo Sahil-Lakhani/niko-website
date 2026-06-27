@@ -13,6 +13,19 @@
 
 * { box-sizing: border-box; }
 
+/* ---------- Custom scrollbar ---------- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mute) transparent;
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-mute);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-soft); }
+
 /* ---- Full-screen section wrapper ---- */
 .page-section {
   height: 100vh;
@@ -106,6 +119,66 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .nav .links a:hover::after { right: 0; }
 
+.nav__hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 24px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  color: inherit;
+}
+.nav__hamburger span {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.nav--open .nav__hamburger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.nav--open .nav__hamburger span:nth-child(2) { opacity: 0; }
+.nav--open .nav__hamburger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+.nav__overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: var(--paper);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  font-family: "DM Mono", monospace;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.nav__overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.nav__overlay a {
+  position: relative;
+  padding: 4px 0;
+}
+.nav__overlay a::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 100%;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transition: right 0.4s cubic-bezier(.2,.7,.2,1);
+}
+.nav__overlay a:hover::after { right: 0; }
+
 /* ---------- Hero ---------- */
 
 .hero {
@@ -124,32 +197,34 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   align-items: center;
   justify-content: center;
   perspective: 1100px;
-  cursor: grab;
+  cursor: default;
   z-index: 1;
+  touch-action: none;
 }
-.c3d:active { cursor: grabbing; }
 
 .c3d__ring {
   position: relative;
   width: 0;
   height: 0;
   transform-style: preserve-3d;
+  transform: translateY(70px);
 }
 
 .c3d__card {
   position: absolute;
-  width: 180px;
-  margin-left: -90px;
-  margin-top: -126px;
+  width: 190px;
+  margin-left: -95px;
+  margin-top: -134px;
   transform-style: preserve-3d;
-  cursor: pointer;
-  transition: opacity 0.3s ease;
+  cursor: grab;
+  will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
+.c3d__card:active { cursor: grabbing; }
 
 .c3d__inner {
-  width: 180px;
-  height: 252px;
+  width: 190px;
+  height: 267px;
   border-radius: 2px;
   overflow: hidden;
   position: relative;
@@ -161,8 +236,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   height: 100%;
   object-fit: cover;
   display: block;
-  pointer-events: none;
-  user-select: none;
 }
 
 .c3d__label {
@@ -194,8 +267,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .hero__name {
   position: absolute;
-  left: var(--side-pad);
-  bottom: 14vh;
+  left: 50%;
+  top: 6vh;
+  transform: translateX(-50%);
   font-family: 'Manrope', sans-serif;
   font-size: clamp(72px, 13vw, 200px);
   font-weight: 200;
@@ -204,6 +278,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   line-height: 0.9;
   user-select: none;
   display: flex;
+  white-space: nowrap;
   z-index: 10;
 }
 
@@ -1062,3 +1137,138 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     clip-path: none !important;
   }
 }
+
+/* ================================================================
+   MOBILE RESPONSIVENESS
+   ================================================================ */
+
+/* ---------- Carousel: tablet (480–767px) ---------- */
+@media (max-width: 767px) {
+  .c3d { perspective: 900px; }
+  .c3d__ring { transform: translateY(50px); }
+  .c3d__card { width: 150px; margin-left: -75px; margin-top: -105px; }
+  .c3d__inner { width: 150px; height: 210px; }
+}
+
+/* ---------- Carousel: phone (<480px) ---------- */
+@media (max-width: 479px) {
+  .c3d { perspective: 650px; }
+  .c3d__ring { transform: translateY(30px); }
+  .c3d__card { width: 110px; margin-left: -55px; margin-top: -77px; }
+  .c3d__inner { width: 110px; height: 154px; }
+}
+
+/* ---------- Nav: mobile hamburger (<600px) ---------- */
+@media (max-width: 600px) {
+  .nav {
+    grid-template-columns: 1fr auto;
+    mix-blend-mode: normal;
+    color: var(--ink);
+  }
+  .nav .center { display: none; }
+  .nav .links  { display: none; }
+  .nav__hamburger { display: flex; }
+  .nav__overlay   { display: flex; }
+}
+
+/* ---------- Hero scroll hint: hide on very small phones ---------- */
+@media (max-width: 479px) {
+  .hero__scroll { display: none; }
+}
+
+/* ---------- Section head: compact on phones ---------- */
+@media (max-width: 600px) {
+  .section-head {
+    gap: 16px;
+    padding: 36px var(--side-pad) 20px;
+  }
+  .section-head .right { display: none; }
+}
+
+/* ---------- About: tighter slide padding on phones ---------- */
+@media (max-width: 600px) {
+  .about-slide { padding: 40px var(--side-pad); }
+  .about-slide__lede { font-size: clamp(18px, 5vw, 26px); }
+}
+
+/* ---------- Contact: single column on phones ---------- */
+@media (max-width: 480px) {
+  .contact-body { gap: 20px; }
+  .contact-page { padding: 28px var(--side-pad) 20px; }
+  .contact-info { grid-template-columns: 1fr; }
+}
+
+/* ---------- Lightbox: bigger tap areas on phones ---------- */
+@media (max-width: 600px) {
+  .lightbox__img { max-height: 75vh; max-width: 95vw; }
+  .lightbox__prev,
+  .lightbox__next { font-size: 13px; padding: 12px; }
+}
+
+/* ---------- Vertical 3D Carousel (mobile hero) ---------- */
+
+.c3dv {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  touch-action: none;
+  z-index: 1;
+}
+
+.c3dv__ring {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.c3dv__card {
+  position: absolute;
+  width: 200px;
+  margin-left: -100px;
+  margin-top: -140px;
+  transform-style: preserve-3d;
+  cursor: grab;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.c3dv__card:active { cursor: grabbing; }
+
+.c3dv__inner {
+  width: 200px;
+  height: 280px;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.14);
+}
+
+.c3dv__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.c3dv__label {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 20px 10px 8px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.55) 0%, transparent 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.c3dv__place,
+.c3dv__year {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(240,238,233,0.9);
+}
+.c3dv__year { color: rgba(240,238,233,0.55); }
