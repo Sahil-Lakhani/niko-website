@@ -1181,14 +1181,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- Mobile hero slideshow ---------- */
 
 .mhero {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+  display: grid;       /* stacks all slides in the same cell */
+  position: relative;
+  width: 100%;
+  overflow: hidden;    /* clips the translateX entrance */
 }
 
 .mhero__slide {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;   /* all slides overlap in cell [row1,col1] */
+  position: relative;  /* for absolute label inside */
+  align-self: start;   /* don't stretch to tallest sibling */
   opacity: 0;
   transform: translateX(30px);
   transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.7,.2,1);
@@ -1202,8 +1204,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .mhero__img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;        /* natural portrait height — no cropping */
   display: block;
   filter: grayscale(1) contrast(1.03);
 }
@@ -1211,7 +1212,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mhero__label {
   position: absolute;
   bottom: 0; left: 0; right: 0;
-  padding: 48px 20px 20px;
+  padding: 48px 20px 16px;
   background: linear-gradient(0deg, rgba(0,0,0,0.45) 0%, transparent 100%);
   display: flex;
   justify-content: space-between;
@@ -1228,14 +1229,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .mhero__year { color: rgba(240,238,233,0.55); }
 
+/* dots auto-place in grid row 2, below the image stack */
 .mhero__dots {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
+  justify-content: center;
   gap: 6px;
-  z-index: 2;
+  padding: 14px 0 10px;
 }
 
 .mhero__dot {
@@ -1243,11 +1242,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: rgba(240,238,233,0.35);
+  background: var(--ink-mute);
   transition: background 0.3s ease, transform 0.3s ease;
 }
 .mhero__dot.is-active {
-  background: rgba(240,238,233,0.9);
+  background: var(--ink);
   transform: scale(1.3);
 }
 
@@ -1355,8 +1354,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   }
 }
 
-/* ---------- Hero: vertical carousel centering on mobile ---------- */
+/* ---------- Hero: full-portrait slideshow on mobile ---------- */
 @media (max-width: 767px) {
+  .hero {
+    height: auto;
+    overflow: visible;
+  }
   .hero__name { display: none; }
   .hero__scroll { display: none; }
 }
