@@ -1,6 +1,8 @@
 import { useRef, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { photoSrc } from '../data/photos';
+import { Reveal, MaskHeading } from './Reveal';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 interface Slide {
   imageSeed: string;
@@ -59,6 +61,7 @@ const SECTION_HEIGHT_VH = SLIDES.length * SCROLL_PER_SLIDE + 100;
 export function About() {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const onScroll = () => {
@@ -121,28 +124,55 @@ export function About() {
               key={i}
               className={'about-slide' + (i === activeSlide ? ' is-active' : '')}
             >
-              <div className="about-slide__num">{slide.numLabel}</div>
-              <h2 className="about-slide__heading">{slide.heading}</h2>
-
-              {slide.lede && (
-                <p className="about-slide__lede">{slide.lede}</p>
-              )}
-
-              {slide.bodyParagraphs && (
-                <div className="about-slide__body">
-                  {slide.bodyParagraphs.map((p, j) => <p key={j}>{p}</p>)}
-                </div>
-              )}
-
-              {slide.index && (
-                <dl className="about-slide__index">
-                  {slide.index.map(row => (
-                    <div key={row.dt} className="about-slide__index-row">
-                      <dt>{row.dt}</dt>
-                      <dd>{row.dd}</dd>
+              {isMobile ? (
+                <>
+                  <Reveal as="div" className="about-slide__num">{slide.numLabel}</Reveal>
+                  <div className="about-slide__rule reveal reveal-line" />
+                  <MaskHeading as="h2" text={slide.heading} className="about-slide__heading" delayStep={110} baseDelay={80} />
+                  {slide.lede && (
+                    <Reveal as="p" className="about-slide__lede" delay={240}>{slide.lede}</Reveal>
+                  )}
+                  {slide.bodyParagraphs && (
+                    <div className="about-slide__body">
+                      {slide.bodyParagraphs.map((p, j) => (
+                        <Reveal as="p" key={j} delay={200 + j * 130}>{p}</Reveal>
+                      ))}
                     </div>
-                  ))}
-                </dl>
+                  )}
+                  {slide.index && (
+                    <dl className="about-slide__index">
+                      {slide.index.map((row, j) => (
+                        <Reveal as="div" key={row.dt} className="about-slide__index-row" delay={160 + j * 80} variant="left">
+                          <dt>{row.dt}</dt>
+                          <dd>{row.dd}</dd>
+                        </Reveal>
+                      ))}
+                    </dl>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="about-slide__num">{slide.numLabel}</div>
+                  <h2 className="about-slide__heading">{slide.heading}</h2>
+                  {slide.lede && (
+                    <p className="about-slide__lede">{slide.lede}</p>
+                  )}
+                  {slide.bodyParagraphs && (
+                    <div className="about-slide__body">
+                      {slide.bodyParagraphs.map((p, j) => <p key={j}>{p}</p>)}
+                    </div>
+                  )}
+                  {slide.index && (
+                    <dl className="about-slide__index">
+                      {slide.index.map(row => (
+                        <div key={row.dt} className="about-slide__index-row">
+                          <dt>{row.dt}</dt>
+                          <dd>{row.dd}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </>
               )}
             </div>
           ))}

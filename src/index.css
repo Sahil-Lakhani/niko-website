@@ -1099,6 +1099,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tile.reveal { transform: translateY(46px); transition-duration: 1.1s; }
 .tile.reveal.is-in { transform: translateY(0); }
 
+.reveal-left { transform: translateX(-22px); }
+.reveal-left.is-in { transform: translateX(0); }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal-mask > span, .reveal-line, .reveal-clip {
     transition: none !important;
@@ -1335,6 +1338,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .about-slide:last-child { border-bottom: none; }
   .about-slide__heading { font-size: clamp(36px, 9vw, 56px); }
   .about-slide__index-row { grid-template-columns: 90px 1fr; }
+  .about-slide__rule {
+    height: 1px;
+    background: var(--line);
+    margin: 16px 0 20px;
+    transform-origin: left center;
+  }
 }
 
 /* ---------- Nav: hamburger overlay refinements ---------- */
