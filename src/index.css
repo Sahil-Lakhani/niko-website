@@ -1337,3 +1337,63 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Override reveal translate for gallery tiles */
 .gm__tile.reveal { transform: translateY(36px); }
 .gm__tile.reveal.is-in { transform: translateY(0); opacity: 1; }
+
+/* ---------- About: linearise sticky scroll on mobile ---------- */
+@media (max-width: 767px) {
+  .about-section { height: auto !important; }
+  .about-sticky {
+    position: static;
+    height: auto;
+    display: block;
+  }
+  .about-left { display: none; }
+  .about-right { display: block; overflow: visible; }
+  .about-slide {
+    position: static;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto;
+    padding: 44px var(--side-pad);
+    border-bottom: 1px solid var(--line);
+    transition: none;
+  }
+  .about-slide:last-child { border-bottom: none; }
+  .about-slide__heading { font-size: clamp(36px, 9vw, 56px); }
+  .about-slide__index-row { grid-template-columns: 90px 1fr; }
+}
+
+/* ---------- Nav: hamburger overlay refinements ---------- */
+@media (max-width: 767px) {
+  .nav { padding: 18px var(--side-pad); }
+  .nav__overlay a {
+    font-size: 15px;
+    letter-spacing: 0.24em;
+  }
+}
+
+/* ---------- Hero: vertical carousel centering on mobile ---------- */
+@media (max-width: 767px) {
+  .hero__name { display: none; }
+  .hero__scroll { display: none; }
+}
+
+/* ---------- Contact: mobile single-column polish ---------- */
+@media (max-width: 767px) {
+  .contact-page { padding: 28px var(--side-pad) 24px; gap: 0; }
+  .contact-body { grid-template-columns: 1fr; gap: 16px; }
+  .contact-info { grid-template-columns: 1fr 1fr; gap: 16px 16px; }
+  .contact-heading { font-size: clamp(52px, 13vw, 120px); }
+  .contact-top__note { display: none; }
+  .contact-email { font-size: clamp(20px, 5.5vw, 36px); }
+}
+
+/* ---------- Marquee: tighter on mobile ---------- */
+@media (max-width: 767px) {
+  .marquee__track { font-size: 10px; gap: 40px; }
+  .marquee__track span { gap: 40px; }
+}
+
+/* ---------- Page section: allow natural height on mobile ---------- */
+@media (max-width: 767px) {
+  .page-section { height: auto; min-height: 100svh; overflow: visible; }
+}
