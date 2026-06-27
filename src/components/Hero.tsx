@@ -1,9 +1,13 @@
+// src/components/Hero.tsx
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Carousel3D } from './Carousel3D';
+import { Carousel3DVertical } from './Carousel3DVertical';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 export function Hero() {
   const [mounted, setMounted] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 60);
@@ -14,29 +18,10 @@ export function Hero() {
 
   return (
     <section className="hero" data-screen-label="01 Hero">
-      <Carousel3D />
-
-      <div className="hero__meta">
-        <div className={'row reveal' + inCls} style={{ '--rd': '1500ms' } as CSSProperties}>
-          <span>Photographer</span>
-        </div>
-        <div className={'row reveal' + inCls} style={{ '--rd': '1600ms' } as CSSProperties}>
-          <span
-            style={{ display: 'inline-block', width: 36, height: 1, background: 'currentColor', opacity: 0.5 } as CSSProperties}
-          />
-          <span>Lisbon · Worldwide</span>
-        </div>
-        <div className={'row reveal' + inCls} style={{ '--rd': '1700ms' } as CSSProperties}>
-          <span>Est. 2016</span>
-        </div>
-      </div>
-
-      <div className={'hero__index reveal' + inCls} style={{ '--rd': '1800ms' } as CSSProperties}>
-        N° 01 — Selected Works / 2016 – 2026
-      </div>
+      {isMobile ? <Carousel3DVertical /> : <Carousel3D />}
 
       <h1 className="hero__name" aria-label="Niko">
-        {'Niko'.split('').map((ch, i) => (
+        {''.split('').map((ch, i) => (
           <span key={i} className={'reveal-mask' + inCls} style={{ '--rd': `${900 + i * 110}ms` } as CSSProperties}>
             <span>{ch}</span>
           </span>
