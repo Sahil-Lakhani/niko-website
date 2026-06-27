@@ -21,7 +21,7 @@ export function Hero() {
       {isMobile ? <Carousel3DVertical /> : <Carousel3D />}
 
       <h1 className="hero__name" aria-label="Niko">
-        {''.split('').map((ch, i) => (
+        {'Niko'.split('').map((ch, i) => (
           <span key={i} className={'reveal-mask' + inCls} style={{ '--rd': `${900 + i * 110}ms` } as CSSProperties}>
             <span>{ch}</span>
           </span>

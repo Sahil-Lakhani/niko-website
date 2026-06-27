@@ -282,24 +282,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   z-index: 10;
 }
 
-.hero__meta {
-  position: absolute;
-  left: var(--side-pad);
-  top: 80px;
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  line-height: 2;
-  color: var(--ink-soft);
-  z-index: 10;
-}
-.hero__meta .row {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
-
 .hero__scroll {
   position: absolute;
   right: var(--side-pad);
@@ -336,18 +318,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   0%   { top: -100%; }
   50%  { top: 0%; }
   100% { top: 100%; }
-}
-
-.hero__index {
-  position: absolute;
-  right: var(--side-pad);
-  top: 80px;
-  font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
-  z-index: 10;
 }
 
 /* ---------- Section header band ---------- */
@@ -1379,7 +1349,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- Contact: mobile single-column polish ---------- */
 @media (max-width: 767px) {
-  .contact-page { padding: 28px var(--side-pad) 24px; gap: 0; }
+  .contact-page { padding: 28px var(--side-pad) 24px; min-height: 100svh; }
   .contact-body { grid-template-columns: 1fr; gap: 16px; }
   .contact-info { grid-template-columns: 1fr 1fr; gap: 16px 16px; }
   .contact-heading { font-size: clamp(52px, 13vw, 120px); }
