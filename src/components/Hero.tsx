@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Carousel3D } from './Carousel3D';
-import { Carousel3DVertical } from './Carousel3DVertical';
+import { MobileHeroCarousel } from './MobileHeroCarousel';
 import { useIsMobile } from '../hooks/useIsMobile';
 
 export function Hero() {
@@ -18,7 +18,7 @@ export function Hero() {
 
   return (
     <section className="hero" data-screen-label="01 Hero">
-      {isMobile ? <Carousel3DVertical /> : <Carousel3D />}
+      {isMobile ? <MobileHeroCarousel /> : <Carousel3D />}
 
       <h1 className="hero__name" aria-label="Niko">
         {'Niko'.split('').map((ch, i) => (

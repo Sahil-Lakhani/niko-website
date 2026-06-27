@@ -91,7 +91,7 @@ function MobileTile({ photo, globalIndex, onClick }: {
 }
 
 export function GalleryMobile() {
-  const photos = NIKO_PHOTOS;
+  const photos = NIKO_PHOTOS.slice(0, 8);
   const [open, setOpen] = useState(-1);
   const handleClose = useCallback(() => setOpen(-1), []);
 
