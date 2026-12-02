@@ -1,0 +1,98 @@
+/* ------------------------------------------------------------------ *
+ * Motion: page transitions, reveal-on-scroll, keyframes.
+ * Only 160 / 320 / 640 ms, longer only for reveals and the arrival.
+ * ------------------------------------------------------------------ */
+
+/* Route changes: the page cross-fades; the carried photo lifts on its own */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(print-photo) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-in-sheet);
+}
+::view-transition-old(print-photo),
+::view-transition-new(print-photo) {
+  animation-duration: var(--dur-slow);
+  height: 100%;
+  object-fit: cover;
+}
+/* the veil behind the lifting print */
+::view-transition-image-pair(print-photo) {
+  isolation: isolate;
+}
+html:active-view-transition::after {
+  content: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 1ms !important; }
+}
+
+/* Reveal-on-scroll. Only hidden when scripting runs, so no-JS shows everything. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  [data-reveal] {
+    transition:
+      opacity .6s var(--ease-out) var(--reveal-delay, 0ms),
+      transform .8s var(--reveal-ease) var(--reveal-delay, 0ms);
+  }
+
+  /* divider lines draw from the left */
+  .rule[data-reveal]:not([data-shown]) { opacity: 1; transform: scaleX(0); }
+  .rule[data-reveal] { transform-origin: left; transition: transform .9s var(--reveal-ease) var(--reveal-delay, 0ms); }
+
+  /* thumbnails wipe up and settle; their text follows */
+  .card[data-reveal]:not([data-shown]),
+  .row[data-reveal]:not([data-shown]),
+  .nextcard[data-reveal]:not([data-shown]),
+  .info__portrait[data-reveal]:not([data-shown]) { opacity: 1; transform: none; }
+  .card[data-reveal] img, .row[data-reveal] img, .nextcard[data-reveal] img, .info__portrait[data-reveal] img {
+    transition: clip-path .85s var(--reveal-ease) calc(var(--reveal-delay, 0ms) + 90ms),
+                scale .85s var(--reveal-ease) calc(var(--reveal-delay, 0ms) + 90ms),
+                transform var(--dur-slow) var(--ease-out);
+  }
+  .card[data-reveal]:not([data-shown]) img,
+  .row[data-reveal]:not([data-shown]) img,
+  .nextcard[data-reveal]:not([data-shown]) img,
+  .info__portrait[data-reveal]:not([data-shown]) img { clip-path: inset(100% 0 0); scale: 1.08; }
+  .card[data-reveal] .card__text, .row[data-reveal] .row__text, .row[data-reveal] .row__spec,
+  .row[data-reveal] .row__arrow, .row[data-reveal] .row__no, .nextcard[data-reveal] > :not(.nextcard__media) {
+    transition: opacity .6s var(--ease-out) calc(var(--reveal-delay, 0ms) + 160ms),
+                transform .8s var(--reveal-ease) calc(var(--reveal-delay, 0ms) + 160ms);
+  }
+  .card[data-reveal]:not([data-shown]) .card__text,
+  .row[data-reveal]:not([data-shown]) :is(.row__text, .row__spec, .row__arrow, .row__no),
+  .nextcard[data-reveal]:not([data-shown]) > :not(.nextcard__media) { opacity: 0; transform: translateY(10px); }
+
+  /* big call to action: from blur to sharp */
+  .cta-rise[data-reveal]:not([data-shown]) { filter: blur(12px); transform: translateY(30px); }
+  .cta-rise[data-reveal] { transition: opacity .9s var(--ease-out), transform 1.1s var(--reveal-ease), filter 1.1s var(--reveal-ease); }
+
+  /* hero letters come into focus */
+  .focus-in[data-reveal]:not([data-shown]) { filter: blur(18px); opacity: .1; transform: scale(1.04); }
+  .focus-in[data-reveal] { transition: opacity 1.2s var(--ease-out) var(--reveal-delay), filter 1.4s var(--reveal-ease) var(--reveal-delay), transform 1.4s var(--reveal-ease) var(--reveal-delay); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reel {
+  to { transform: translateX(-50%); }
+}
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}

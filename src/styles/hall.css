@@ -1,0 +1,385 @@
+/* ------------------------------------------------------------------ *
+ * The long hall (home). A CSS-3D corridor; Hall.tsx moves the camera.
+ * ------------------------------------------------------------------ */
+html.is-hall, html.is-hall body { overflow: hidden; height: 100%; overscroll-behavior: none; }
+
+.hall {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  background: radial-gradient(120% 90% at 50% 45%, #1a1815 0%, var(--bg) 70%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  z-index: var(--z-stage);
+}
+.hall.is-dragging { cursor: grabbing; }
+.hall[data-focus] { cursor: zoom-out; }
+
+.hall__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* arrival: black first, then the scene fades in already moving.
+   (A veil on top, because opacity on the 3D world would flatten it.) */
+.hall__veil { position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+.hall.is-arriving .hall__veil { opacity: 1; }
+.hall.is-arriving.is-lit .hall__veil { opacity: 0; transition: opacity 1.2s var(--ease-out) .25s; }
+
+.hall__bay { position: absolute; transform-style: preserve-3d; }
+.hall__bay > *,
+.hall__world > :not(.hall__bay) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* transforms are written relative to the element's top-left corner */
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+}
+
+/* every surface gets darker with distance (--fog set per bay) */
+.hall__wall::after,
+.hall__floor::after,
+.hall__ceil::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  background: #0b0a09;
+  opacity: var(--fog, 0);
+  pointer-events: none;
+}
+
+.hall__wall {
+  background:
+    linear-gradient(to bottom, rgba(0,0,0,.55), transparent 22%, transparent 82%, rgba(0,0,0,.5)),
+    linear-gradient(90deg, rgba(0,0,0,.35) 0 1px, transparent 1px calc(100% - 1px), rgba(0,0,0,.35) calc(100% - 1px)),
+    #2a2723;
+}
+/* a pool of warm light on the wall around each print */
+.hall__wall.is-lit {
+  background:
+    radial-gradient(42% 46% at 50% calc(var(--ly) - 6%), rgba(255, 224, 178, .34), rgba(255, 214, 160, .08) 55%, transparent 75%),
+    linear-gradient(to bottom, rgba(0,0,0,.55), transparent 22%, transparent 82%, rgba(0,0,0,.5)),
+    #2a2723;
+}
+
+.hall__floor {
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.6), transparent 18%, transparent 82%, rgba(0,0,0,.6)),
+    repeating-linear-gradient(0deg, transparent 0 159px, rgba(255,255,255,.035) 159px 160px),
+    #141210;
+}
+.hall__floor.is-left { background-image:
+    radial-gradient(28% 36% at 0% 50%, rgba(255, 220, 170, .13), transparent 70%),
+    linear-gradient(90deg, rgba(0,0,0,.6), transparent 18%, transparent 82%, rgba(0,0,0,.6)),
+    repeating-linear-gradient(0deg, transparent 0 159px, rgba(255,255,255,.035) 159px 160px); }
+.hall__floor.is-right { background-image:
+    radial-gradient(28% 36% at 100% 50%, rgba(255, 220, 170, .13), transparent 70%),
+    linear-gradient(90deg, rgba(0,0,0,.6), transparent 18%, transparent 82%, rgba(0,0,0,.6)),
+    repeating-linear-gradient(0deg, transparent 0 159px, rgba(255,255,255,.035) 159px 160px); }
+.hall__floor--porch {
+  background: radial-gradient(40% 50% at 50% 0%, rgba(255, 220, 170, .08), transparent 70%), #0f0e0c;
+}
+
+.hall__ceil {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 3px), rgba(255, 236, 205, .55) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 3px)),
+    linear-gradient(90deg, #0d0c0b, #171513 50%, #0d0c0b);
+}
+
+/* ---------- prints ---------- */
+.hall__frame {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: 0;
+  background: linear-gradient(140deg, #2b2824, #121110 60%, #1d1b18);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.6);
+  cursor: zoom-in;
+  color: inherit;
+  font: inherit;
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+.hall__frame.is-focus { cursor: pointer; }
+.hall__frame:hover,
+.hall__frame.is-focus {
+  box-shadow: 0 40px 80px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.6), 0 0 120px rgba(255, 220, 170, .14);
+}
+.hall__frame:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 8px; }
+.hall__mat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 30px;
+  background: var(--paper);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.25);
+}
+.hall__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.hall__img--lg {
+  position: absolute;
+  inset: 30px;
+  width: calc(100% - 60px);
+  height: calc(100% - 60px);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.hall__img--lg.is-loaded { opacity: 1; }
+
+/* the little museum label beside each print */
+.hall__placard {
+  position: absolute;
+  left: calc(100% + 46px);
+  bottom: 10px;
+  width: 150px;
+  padding: 12px 12px 14px;
+  background: #e9e6de;
+  color: #1a1816;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  box-shadow: 0 6px 14px rgba(0,0,0,.35);
+}
+.hall__placard-no { font: 500 9px/1 var(--font-mono); letter-spacing: var(--track-chrome); text-transform: uppercase; color: #6b675f; }
+.hall__placard-title { font: 500 17px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+.hall__placard-sub { font: italic 400 12px/1.25 var(--font-body); color: #4a4741; }
+
+/* ---------- entrance + far wall ---------- */
+.hall__facade { background: #0b0a09; }
+.hall__lintel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 70px;
+  gap: 14px;
+  background: radial-gradient(60% 50% at 50% 78%, rgba(255, 222, 176, .1), transparent 70%), #0b0a09;
+  border-bottom: 2px solid #2a2723;
+}
+.hall__lintel-kicker { font: 500 13px/1 var(--font-mono); letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+.hall__lintel-title { font: 800 120px/.85 var(--font-display); text-transform: uppercase; color: var(--ink); letter-spacing: .01em; }
+
+.hall__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  text-align: center;
+  background: radial-gradient(55% 45% at 50% 42%, rgba(255, 222, 176, .16), transparent 75%), #262320;
+}
+.hall__end .kicker { font-size: 14px; }
+.hall__end-title { font: 800 128px/.85 var(--font-display); text-transform: uppercase; max-width: 900px; }
+.hall__end-links { display: flex; gap: 48px; }
+.hall__end .link-arrow { font-size: 15px; }
+
+/* ------------------------------------------------------------------ *
+ * Chrome over the hall. Arrives after the scene: header, where-you-are,
+ * arrows, hints, then (much later) the newsletter.
+ * ------------------------------------------------------------------ */
+.hall-page [data-stage],
+.hall-page .hall-ui__view { opacity: 0; transform: translateY(6px); }
+.hall-page.is-ready [data-stage],
+.hall-page.is-ready .hall-ui__view {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.hall-page.is-ready [data-stage="2"] { transition-delay: .12s; }
+.hall-page.is-ready [data-stage="3"] { transition-delay: .26s; }
+.hall-page.is-ready [data-stage="4"], .hall-page.is-ready .hall-ui__view { transition-delay: .4s; }
+/* the header lives outside .hall-page; it waits for the hall too */
+html.is-hall .site-head { opacity: 0; transform: translateY(-6px); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
+html.is-hall:has(.hall-page.is-ready) .site-head { opacity: 1; transform: none; }
+
+.hall-ui { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-chrome); }
+.hall-ui > * { pointer-events: auto; }
+
+.hall-ui__where {
+  position: absolute;
+  left: var(--edge-wide);
+  bottom: calc(var(--edge-wide) + 4.2rem);
+  max-width: min(34rem, 80vw);
+  display: grid;
+  justify-items: start;
+  gap: .6rem;
+  text-shadow: 0 2px 24px rgba(0,0,0,.6);
+}
+.hall-ui__where > * {
+  transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  @starting-style { opacity: 0; translate: 0 6px; }
+}
+.hall-ui__where > :nth-child(2) { transition-delay: 40ms; }
+.hall-ui__where > :nth-child(3) { transition-delay: 80ms; }
+.hall-ui__title {
+  margin: 0;
+  font: 800 clamp(2.8rem, 7vw, 5.6rem)/.88 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .005em;
+}
+.hall-ui__sub { margin: 0 0 .3rem; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+
+.hall-ui__nav {
+  position: absolute;
+  left: 50%;
+  bottom: var(--edge-wide);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hall-page.is-ready .hall-ui__nav { transform: none; }
+
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: rgba(20,20,20,.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.rail li { display: contents; }
+.rail__tick {
+  position: relative;
+  width: 14px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.rail__tick::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 12px;
+  translate: -50% -50%;
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+  transition: height var(--dur-base) var(--ease-out), background var(--dur-fast), width var(--dur-fast);
+}
+.rail__tick.is-left::before { translate: -50% calc(-50% - 3px); }
+.rail__tick:not(.is-left)::before { translate: -50% calc(-50% + 3px); }
+.rail__tick:hover::before { background: var(--ink); height: 18px; }
+.rail__tick.is-here::before { background: var(--safelight); height: 22px; width: 2px; translate: -50% -50%; }
+
+.hall-ui__hint {
+  position: absolute;
+  right: var(--edge-wide);
+  bottom: var(--edge-wide);
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  gap: .35rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.hall-ui__view { position: absolute; right: var(--edge-wide); top: calc(var(--bar-h) + .6rem); }
+
+/* the newsletter card slides in last */
+.letters {
+  position: fixed;
+  right: var(--edge-wide);
+  bottom: calc(var(--edge-wide) + 3.2rem);
+  z-index: var(--z-overlay);
+  width: min(22rem, calc(100vw - 2 * var(--edge)));
+  padding: 1.25rem 1.25rem 1.3rem;
+  border-radius: var(--radius-md);
+  background: #000;
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  display: grid;
+  gap: .45rem;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-in-sheet);
+}
+.letters.is-in { opacity: 1; transform: none; pointer-events: auto; }
+.letters__title { margin: 0; font: 800 1.9rem/.92 var(--font-display); text-transform: uppercase; padding-right: 2rem; }
+.letters__lede, .letters__done { margin: 0 0 .4rem; color: color-mix(in srgb, var(--ink) 75%, transparent); }
+.letters__close {
+  position: absolute;
+  right: .7rem;
+  top: .7rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), rotate var(--dur-base) var(--ease-out);
+}
+.letters__close svg { width: 16px; }
+.letters__close:hover { background: var(--ink); color: var(--bg); rotate: 90deg; }
+.letters__form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.letters__form:focus-within { border-color: color-mix(in srgb, var(--ink) 50%, transparent); }
+.letters__form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 1rem var(--font-body);
+  outline: none;
+}
+.letters__form input::placeholder { color: var(--dim); }
+.letters__go {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.letters__go svg { width: 18px; transition: translate var(--dur-base) var(--ease-out); }
+.letters__go:hover svg { translate: 2px 0; }
+.letters__err { margin: 0; color: var(--error); font-size: .9rem; }
+
+@media (max-width: 760px) {
+  .hall-ui__where { bottom: calc(var(--edge) + 4.4rem); left: var(--edge); right: var(--edge); }
+  .hall-ui__nav { left: var(--edge); right: var(--edge); translate: none; justify-content: space-between; bottom: var(--edge); }
+  .rail { flex: 1; justify-content: space-between; overflow: hidden; }
+  .rail__tick { width: auto; flex: 1; }
+  .hall-ui__hint { top: calc(var(--bar-h) + 3.7rem); bottom: auto; left: auto; right: var(--edge); justify-items: end; }
+  .hall-ui__hint span:nth-child(2) { display: none; }
+  .hall-ui__view { right: var(--edge); top: calc(var(--bar-h) + .5rem); }
+  .hall__placard { display: none; }
+  .letters { right: var(--edge); left: var(--edge); width: auto; bottom: calc(var(--edge) + 3.6rem); }
+}
