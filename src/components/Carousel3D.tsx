@@ -1,50 +1,58 @@
 import { useRef, useEffect } from 'react';
-import { NIKO_PHOTOS, photoSrc } from '../data/photos';
+import { HERO_PHOTOS as PHOTOS, photoSrc } from '../data/photos';
 
-const N      = NIKO_PHOTOS.length;
+const N      = PHOTOS.length;
 const STEP   = 360 / N;
-const RADIUS = 520;
-const SPEED  = 0.025;
+const SPEED  = 0.025;  // target auto-spin velocity (degrees per 60Hz frame; tick scales by elapsed time)
+const LERP   = 0.08;   // how fast velocity pulls back to SPEED after release
+
+// Paired with the card sizes in CSS: neighbours must not intersect, i.e. 2r·sin(STEP/2) >= card width.
+function getRadius(w: number) {
+  return w < 1100 ? 380 : 560;
+}
 
 interface CarouselState {
   rotation:     number;
-  velocity:     number;
+  velocity:     number;   // degrees/frame; lerps toward SPEED when not dragging
   isDragging:   boolean;
   dragStartX:   number;
   dragStartRot: number;
   lastX:        number;
   lastDx:       number;
-  autoSpin:     boolean;
-  expandedIdx:  number | null;
-  resumeTO:     ReturnType<typeof setTimeout> | null;
-  snapAF:       number | null;
   raf:          number | null;
 }
 
 export function Carousel3D() {
-  const sceneRef = useRef<HTMLDivElement>(null);
-  const ringRef  = useRef<HTMLDivElement>(null);
+  const sceneRef  = useRef<HTMLDivElement>(null);
+  const ringRef   = useRef<HTMLDivElement>(null);
+  const radiusRef = useRef(560);
   const s = useRef<CarouselState>({
-    rotation: 0, velocity: 0, isDragging: false,
+    rotation: 0, velocity: SPEED, isDragging: false,
     dragStartX: 0, dragStartRot: 0, lastX: 0, lastDx: 0,
-    autoSpin: true, expandedIdx: null,
-    resumeTO: null, snapAF: null, raf: null,
+    raf: null,
   });
 
   useEffect(() => {
-    const scene = sceneRef.current!;
     const ring  = ringRef.current!;
+    const scene = sceneRef.current!;
     const st    = s.current;
 
-    const cardEls: HTMLDivElement[] = NIKO_PHOTOS.map((photo, i) => {
+    radiusRef.current = getRadius(scene.getBoundingClientRect().width);
+    const ro = new ResizeObserver(entries => {
+      radiusRef.current = getRadius(entries[0]?.contentRect.width ?? window.innerWidth);
+    });
+    ro.observe(scene);
+
+    const cardEls: HTMLDivElement[] = PHOTOS.map((photo) => {
       const card  = document.createElement('div');
       card.className = 'c3d__card';
       const inner = document.createElement('div');
       inner.className = 'c3d__inner';
       const img   = document.createElement('img');
-      img.src       = photoSrc(photo.seed, 360, 504);
+      img.src       = photoSrc(photo);
+      if (photo.pos) img.style.objectPosition = photo.pos;
       img.className = 'c3d__img';
-      img.loading   = 'lazy';
+      img.decoding  = 'async';
       img.draggable = false;
       const label = document.createElement('div');
       label.className = 'c3d__label';
@@ -54,66 +62,23 @@ export function Carousel3D() {
       inner.appendChild(img);
       inner.appendChild(label);
       card.appendChild(inner);
-      card.addEventListener('click', () => handleClick(i));
       ring.appendChild(card);
       return card;
     });
 
-    function centerIndex(): number {
-      const norm = ((st.rotation % 360) + 360) % 360;
-      return Math.round(norm / STEP) % N;
-    }
-
     function updateCards() {
-      const ci = centerIndex();
+      const r = radiusRef.current;
       cardEls.forEach((card, i) => {
         const angle = i * STEP - st.rotation;
         const norm  = ((angle % 360) + 360) % 360;
         const dist  = Math.min(norm, 360 - norm);
         if (dist >= 105) { card.style.visibility = 'hidden'; return; }
         card.style.visibility = 'visible';
-        const dn    = dist / 105;
-        const scale = st.expandedIdx === i ? 1.28 : 1 - dn * 0.22;
-        const opa   = st.expandedIdx !== null
-          ? (st.expandedIdx === i ? 1 : 0.22)
-          : 1 - dn * 0.5;
-        card.style.transform = `rotateY(${angle}deg) translateZ(${RADIUS}px) scale(${scale})`;
-        card.style.opacity   = String(opa);
-        card.style.zIndex    = String(i === ci ? 10 : Math.round(100 - dist));
+        const dn = dist / 105;
+        card.style.transform = `rotateY(${angle}deg) translateZ(${r}px) scale(${1 - dn * 0.22})`;
+        card.style.opacity   = String(1 - dn * 0.5);
+        card.style.zIndex    = String(Math.round(100 - dist));
       });
-    }
-
-    function animateTo(target: number) {
-      st.autoSpin = false;
-      if (st.resumeTO) clearTimeout(st.resumeTO);
-      if (st.snapAF)   cancelAnimationFrame(st.snapAF);
-      const step = () => {
-        const diff = target - st.rotation;
-        if (Math.abs(diff) < 0.05) {
-          st.rotation = target;
-          updateCards();
-          st.resumeTO = setTimeout(() => { st.autoSpin = true; }, 1200);
-          return;
-        }
-        st.rotation += diff * 0.1;
-        updateCards();
-        st.snapAF = requestAnimationFrame(step);
-      };
-      step();
-    }
-
-    function handleClick(i: number) {
-      if (st.isDragging) return;
-      const ci = centerIndex();
-      if (i !== ci) {
-        const diff  = i - ci;
-        const short = ((diff + N / 2) % N) - N / 2;
-        animateTo(st.rotation + short * STEP);
-        st.expandedIdx = null;
-        return;
-      }
-      st.expandedIdx = st.expandedIdx === i ? null : i;
-      st.autoSpin    = st.expandedIdx === null;
     }
 
     function onDown(e: PointerEvent) {
@@ -124,63 +89,78 @@ export function Carousel3D() {
       st.lastX        = e.clientX;
       st.lastDx       = 0;
       st.velocity     = 0;
-      st.autoSpin     = false;
-      if (st.resumeTO) clearTimeout(st.resumeTO);
-      scene.setPointerCapture(e.pointerId);
+      ring.setPointerCapture(e.pointerId);
     }
 
     function onMove(e: PointerEvent) {
       if (!st.isDragging) return;
-      st.lastDx   = e.clientX - st.lastX;
-      st.lastX    = e.clientX;
+      const dx  = e.clientX - st.lastX;
+      st.lastDx = st.lastDx * 0.6 + dx * 0.4;
+      st.lastX  = e.clientX;
       st.rotation = st.dragStartRot - (e.clientX - st.dragStartX) * 0.28;
-      updateCards();
     }
 
-    function onUp() {
+    function stopDrag() {
       if (!st.isDragging) return;
       st.isDragging = false;
-      st.velocity   = -st.lastDx * 0.28;
-      if (st.expandedIdx === null)
-        st.resumeTO = setTimeout(() => { st.autoSpin = true; }, 1800);
+      const throwVel = -st.lastDx * 0.28;
+      // If throw speed exceeds auto-spin, use it; otherwise start at SPEED immediately
+      st.velocity = Math.abs(throwVel) > SPEED ? throwVel : SPEED;
     }
 
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' && st.expandedIdx !== null) {
-        st.expandedIdx = null;
-        st.autoSpin    = true;
-      }
-    }
+    ring.addEventListener('pointerdown',   onDown);
+    ring.addEventListener('pointermove',   onMove);
+    ring.addEventListener('pointerup',     stopDrag);
+    ring.addEventListener('pointercancel', stopDrag);
 
-    scene.addEventListener('pointerdown', onDown);
-    scene.addEventListener('pointermove', onMove);
-    scene.addEventListener('pointerup',   onUp);
-    document.addEventListener('keydown',  onKey);
-
-    const tick = () => {
+    // Under reduced motion the ring rests (and throws still decay to rest).
+    const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lastT = 0;
+    const tick = (t: number) => {
+      // Time-based: 1 unit = one 60Hz frame. Clamp gaps so a stalled tab doesn't jump.
+      const f = lastT ? Math.min((t - lastT) / 16.67, 4) : 1;
+      lastT = t;
       if (!st.isDragging) {
-        if (st.autoSpin) {
-          st.rotation += SPEED;
-        } else if (Math.abs(st.velocity) > 0.02) {
-          st.rotation += st.velocity;
-          st.velocity *= 0.93;
-        } else {
-          st.velocity = 0;
-        }
+        const target = reduceMq.matches ? 0 : SPEED;
+        // Always pull velocity toward target — decelerates throw, accelerates from rest
+        st.velocity += (target - st.velocity) * (1 - Math.pow(1 - LERP, f));
+        st.rotation += st.velocity * f;
       }
       updateCards();
       st.raf = requestAnimationFrame(tick);
     };
-    tick();
+
+    // Only run the loop while the hero is on screen and the tab is visible.
+    let onScreen = true;
+    const sync = () => {
+      const run = onScreen && !document.hidden;
+      if (run && st.raf === null) {
+        lastT = 0;
+        st.raf = requestAnimationFrame(tick);
+      } else if (!run && st.raf !== null) {
+        cancelAnimationFrame(st.raf);
+        st.raf = null;
+      }
+    };
+    const io = new IntersectionObserver(entries => {
+      onScreen = entries[entries.length - 1]?.isIntersecting ?? true;
+      sync();
+    });
+    io.observe(scene);
+    document.addEventListener('visibilitychange', sync);
+    updateCards();
+    sync();
 
     return () => {
-      scene.removeEventListener('pointerdown', onDown);
-      scene.removeEventListener('pointermove', onMove);
-      scene.removeEventListener('pointerup',   onUp);
-      document.removeEventListener('keydown',  onKey);
-      if (st.raf)      cancelAnimationFrame(st.raf);
-      if (st.snapAF)   cancelAnimationFrame(st.snapAF);
-      if (st.resumeTO) clearTimeout(st.resumeTO);
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      ring.removeEventListener('pointerdown',   onDown);
+      ring.removeEventListener('pointermove',   onMove);
+      ring.removeEventListener('pointerup',     stopDrag);
+      ring.removeEventListener('pointercancel', stopDrag);
+      if (st.raf !== null) cancelAnimationFrame(st.raf);
+      st.raf = null;
       ring.innerHTML = '';
     };
   }, []);

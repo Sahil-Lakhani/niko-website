@@ -1,57 +1,17 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { NIKO_PHOTOS, photoSrc } from '../data/photos';
 import type { Photo } from '../data/photos';
 import { Reveal, MaskHeading } from './Reveal';
+import { Lightbox } from './Lightbox';
+import { SelectButton } from './SelectButton';
+import { isSelected, useSelection } from '../order/selection';
+
+const BASE_SPEEDS = [-0.08, 0.06, -0.12, 0.04, -0.07, 0.09, -0.05];
 
 interface GalleryProps {
   cols: number;
   speedMul: number;
-}
-
-function Lightbox({ photos, index, onClose, onChange }: {
-  photos: Photo[];
-  index: number;
-  onClose: () => void;
-  onChange: (i: number) => void;
-}) {
-  const open = index >= 0;
-  const p = open ? photos[index] : null;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') onChange((index + 1) % photos.length);
-      if (e.key === 'ArrowLeft') onChange((index - 1 + photos.length) % photos.length);
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, index, photos.length, onClose, onChange]);
-
-  return (
-    <div className={'lightbox' + (open ? ' is-open' : '')}>
-      {p && (
-        <>
-          <img className="lightbox__img" src={photoSrc(p.seed, 1600, Math.round(1600 * p.h / p.w))} alt="" />
-          <button className="lightbox__close" onClick={onClose}>[ Close ]</button>
-          <button className="lightbox__prev" onClick={() => onChange((index - 1 + photos.length) % photos.length)}>← Prev</button>
-          <button className="lightbox__next" onClick={() => onChange((index + 1) % photos.length)}>Next →</button>
-          <div className="lightbox__meta">
-            <span>{String(index + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}</span>
-            <span className="sep">—</span>
-            <span>{p.place}</span>
-            <span className="sep">—</span>
-            <span>{p.year}</span>
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 export function Gallery({ cols, speedMul }: GalleryProps) {
@@ -60,13 +20,24 @@ export function Gallery({ cols, speedMul }: GalleryProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(-1);
 
-  const buckets: (Photo & { idx: number })[][] = Array.from({ length: cols }, () => []);
-  photos.forEach((p, i) => buckets[i % cols].push({ ...p, idx: i }));
-
-  const baseSpeeds = [-0.08, 0.06, -0.12, 0.04, -0.07, 0.09, -0.05];
-  const speeds = baseSpeeds.slice(0, cols).map(s => s * speedMul);
+  // Masonry: each photo goes into the currently shortest column. Heights are in
+  // column-width units (h / w), plus a rough allowance for the offset columns'
+  // top padding and the gap between tiles.
+  const buckets = useMemo(() => {
+    const out: (Photo & { idx: number })[][] = Array.from({ length: cols }, () => []);
+    const heights = Array.from({ length: cols }, (_, c) => (c % 2 === 1 ? 0.5 : 0.15));
+    photos.forEach((p, i) => {
+      let c = 0;
+      for (let k = 1; k < cols; k++) if (heights[k] < heights[c]) c = k;
+      out[c].push({ ...p, idx: i });
+      heights[c] += p.h / p.w + 0.05;
+    });
+    return out;
+  }, [photos, cols]);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const speeds = BASE_SPEEDS.slice(0, cols).map(s => s * speedMul);
     let raf: number | null = null;
     const onScroll = () => {
       if (raf) return;
@@ -90,7 +61,7 @@ export function Gallery({ cols, speedMul }: GalleryProps) {
       window.removeEventListener('resize', onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [cols, speedMul, speeds]);
+  }, [cols, speedMul]);
 
   return (
     <section className="shell" data-screen-label="02 Gallery">
@@ -112,7 +83,7 @@ export function Gallery({ cols, speedMul }: GalleryProps) {
             >
               {bucket.map((p, i) => (
                 <TileItem
-                  key={p.idx}
+                  key={p.file}
                   photo={p}
                   colIndex={c}
                   rowIndex={i}
@@ -137,7 +108,8 @@ function TileItem({ photo, colIndex, rowIndex, total, onClick }: {
   total: number;
   onClick: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = isSelected(useSelection(), photo.file);
 
   useEffect(() => {
     const el = ref.current;
@@ -154,27 +126,32 @@ function TileItem({ photo, colIndex, rowIndex, total, onClick }: {
     return () => io.disconnect();
   }, []);
 
+  // Wrapper keeps the ratio + reveal; the open button and the select toggle
+  // are siblings (a button can't contain another button). Selection is a data
+  // attribute, not a class, so re-renders never drop the observer's `is-in`.
   return (
-    <button
+    <div
       ref={ref}
-      data-cursor="view"
       className="tile reveal"
+      data-selected={selected || undefined}
       style={{ aspectRatio: `${photo.w} / ${photo.h}`, '--rd': `${colIndex * 80 + rowIndex * 60}ms` } as CSSProperties}
-      onClick={onClick}
     >
-      <img
-        className="tile__img"
-        src={photoSrc(photo.seed, 800, photo.h)}
-        alt={`${photo.place} ${photo.year}`}
-        loading="lazy"
-      />
-      <span className="tile__idx">
-        {String(photo.idx + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-      </span>
-      <span className="tile__cap">
-        <span>{photo.place}</span>
-        <span>{photo.year}</span>
-      </span>
-    </button>
+      <button type="button" data-cursor="view" className="tile__open" onClick={onClick}>
+        <img
+          className="tile__img"
+          src={photoSrc(photo)}
+          alt={`${photo.place} ${photo.year}`}
+          loading="lazy"
+        />
+        <span className="tile__idx">
+          {String(photo.idx + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+        </span>
+        <span className="tile__cap">
+          <span>{photo.place}</span>
+          <span>{photo.year}</span>
+        </span>
+      </button>
+      <SelectButton file={photo.file} className="tile__select" />
+    </div>
   );
 }

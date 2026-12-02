@@ -1,13 +1,16 @@
 import { useRef, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { photoSrc } from '../data/photos';
+import { ABOUT_PHOTOS, photoSrc } from '../data/photos';
+import type { Photo } from '../data/photos';
 import { Reveal, MaskHeading } from './Reveal';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+
+// Below this width the image panel is hidden and About uses the linear stacked layout.
+// Must match the "About: linearise sticky scroll" media query in index.css.
+const ABOUT_LINEAR_QUERY = '(max-width: 900px)';
 
 interface Slide {
-  imageSeed: string;
-  imageW: number;
-  imageH: number;
+  photo: Photo;
   imageLabel: string;
   numLabel: string;
   heading: string;
@@ -18,19 +21,15 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    imageSeed: 'niko-portrait-2',
-    imageW: 1200,
-    imageH: 1500,
-    imageLabel: 'Self portrait — Lisbon, 2025',
+    photo: ABOUT_PHOTOS.portrait,
+    imageLabel: 'Leipzig, 2023',
     numLabel: 'N° 03.01',
     heading: 'About',
     lede: 'A patient observer of small light, between cities and the people who pass through them.',
   },
   {
-    imageSeed: 'paris-7',
-    imageW: 1200,
-    imageH: 1500,
-    imageLabel: 'Paris, 2024',
+    photo: ABOUT_PHOTOS.practice,
+    imageLabel: 'Zwickau, 2024',
     numLabel: 'N° 03.02',
     heading: 'Practice',
     bodyParagraphs: [
@@ -39,10 +38,8 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    imageSeed: 'rome-19',
-    imageW: 1200,
-    imageH: 1500,
-    imageLabel: 'Rome, 2023',
+    photo: ABOUT_PHOTOS.index,
+    imageLabel: 'Koblenz, 2024',
     numLabel: 'N° 03.03',
     heading: 'Index',
     index: [
@@ -61,7 +58,7 @@ const SECTION_HEIGHT_VH = SLIDES.length * SCROLL_PER_SLIDE + 100;
 export function About() {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeSlide, setActiveSlide] = useState(0);
-  const isMobile = useIsMobile();
+  const isLinear = useMediaQuery(ABOUT_LINEAR_QUERY);
 
   useEffect(() => {
     const onScroll = () => {
@@ -89,10 +86,13 @@ export function About() {
         <div className="about-left">
           {SLIDES.map((slide, i) => (
             <img
-              key={slide.imageSeed}
+              key={slide.photo.file}
               className={'about-img' + (i === activeSlide ? ' is-active' : '')}
-              src={photoSrc(slide.imageSeed, slide.imageW, slide.imageH)}
+              src={photoSrc(slide.photo, 'lg')}
+              style={{ objectPosition: slide.photo.pos }}
               alt=""
+              loading="lazy"
+              decoding="async"
             />
           ))}
 
@@ -124,7 +124,7 @@ export function About() {
               key={i}
               className={'about-slide' + (i === activeSlide ? ' is-active' : '')}
             >
-              {isMobile ? (
+              {isLinear ? (
                 <>
                   <Reveal as="div" className="about-slide__num">{slide.numLabel}</Reveal>
                   <div className="about-slide__rule reveal reveal-line" />

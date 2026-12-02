@@ -4,58 +4,17 @@ import type { CSSProperties } from 'react';
 import { NIKO_PHOTOS, photoSrc } from '../data/photos';
 import type { Photo } from '../data/photos';
 import { Reveal, MaskHeading } from './Reveal';
-
-function MobileLightbox({ photos, index, onClose, onChange }: {
-  photos: Photo[];
-  index: number;
-  onClose: () => void;
-  onChange: (i: number) => void;
-}) {
-  const open = index >= 0;
-  const p = open ? photos[index] : null;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowUp')   onChange((index - 1 + photos.length) % photos.length);
-      if (e.key === 'ArrowDown') onChange((index + 1) % photos.length);
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, index, photos.length, onClose, onChange]);
-
-  return (
-    <div className={'lightbox' + (open ? ' is-open' : '')}>
-      {p && (
-        <>
-          <img className="lightbox__img" src={photoSrc(p.seed, 1200, Math.round(1200 * p.h / p.w))} alt="" />
-          <button className="lightbox__close" onClick={onClose}>[ Close ]</button>
-          <button className="lightbox__prev" onClick={() => onChange((index - 1 + photos.length) % photos.length)}>← Prev</button>
-          <button className="lightbox__next" onClick={() => onChange((index + 1) % photos.length)}>Next →</button>
-          <div className="lightbox__meta">
-            <span>{String(index + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}</span>
-            <span className="sep">—</span>
-            <span>{p.place}</span>
-            <span className="sep">—</span>
-            <span>{p.year}</span>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+import { Lightbox } from './Lightbox';
+import { SelectButton } from './SelectButton';
+import { isSelected, useSelection } from '../order/selection';
 
 function MobileTile({ photo, globalIndex, onClick }: {
   photo: Photo;
   globalIndex: number;
   onClick: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = isSelected(useSelection(), photo.file);
 
   useEffect(() => {
     const el = ref.current;
@@ -69,29 +28,34 @@ function MobileTile({ photo, globalIndex, onClick }: {
     return () => io.disconnect();
   }, []);
 
+  // Wrapper keeps ratio + reveal (class set once; selection is a data
+  // attribute so re-renders keep `is-in`); open button and toggle are siblings.
   return (
-    <button
+    <div
       ref={ref}
       className="gm__tile reveal"
+      data-selected={selected || undefined}
       style={{ aspectRatio: `${photo.w} / ${photo.h}`, '--rd': `${globalIndex * 40}ms` } as CSSProperties}
-      onClick={onClick}
     >
-      <img
-        className="gm__img"
-        src={photoSrc(photo.seed, 600, Math.round(600 * photo.h / photo.w))}
-        alt={`${photo.place} ${photo.year}`}
-        loading="lazy"
-      />
-      <div className="gm__caption">
-        <span>{photo.place}</span>
-        <span>{photo.year}</span>
-      </div>
-    </button>
+      <button type="button" className="gm__open" onClick={onClick}>
+        <img
+          className="gm__img"
+          src={photoSrc(photo)}
+          alt={`${photo.place} ${photo.year}`}
+          loading="lazy"
+        />
+        <span className="gm__caption">
+          <span>{photo.place}</span>
+          <span>{photo.year}</span>
+        </span>
+      </button>
+      <SelectButton file={photo.file} className="gm__select" />
+    </div>
   );
 }
 
 export function GalleryMobile() {
-  const photos = NIKO_PHOTOS.slice(0, 8);
+  const photos = NIKO_PHOTOS;
   const [open, setOpen] = useState(-1);
   const handleClose = useCallback(() => setOpen(-1), []);
 
@@ -142,7 +106,7 @@ export function GalleryMobile() {
         )}
       </div>
 
-      <MobileLightbox photos={photos} index={open} onClose={handleClose} onChange={setOpen} />
+      <Lightbox photos={photos} index={open} onClose={handleClose} onChange={setOpen} />
     </section>
   );
 }
