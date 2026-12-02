@@ -1,24 +1,23 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
-interface RevealOptions {
-  delay?: number;
-}
-
-export function useReveal(ref: RefObject<Element | null>, { delay = 0 }: RevealOptions = {}) {
+/**
+ * Reveal-on-scroll for everything marked `data-reveal` inside `root`.
+ * Sets `data-shown` once an element scrolls in; CSS does the motion.
+ * Elements in the same row can set their own `--reveal-delay`.
+ */
+export function useReveal(root: RefObject<Element | null>, deps: unknown[] = []) {
   useEffect(() => {
-    const el = ref.current;
+    const el = root.current;
     if (!el) return;
-    if (delay) (el as HTMLElement).style.setProperty('--rd', `${delay}ms`);
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        if (e.isIntersecting) {
-          e.target.classList.add('is-in');
-          io.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
-    io.observe(el);
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) {
+        (e.target as HTMLElement).dataset.shown = '';
+        io.unobserve(e.target);
+      }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    el.querySelectorAll<HTMLElement>('[data-reveal]:not([data-shown])').forEach(n => io.observe(n));
     return () => io.disconnect();
-  }, [ref, delay]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
