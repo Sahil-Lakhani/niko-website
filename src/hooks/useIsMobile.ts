@@ -1,14 +1,20 @@
 import { useState, useEffect } from 'react';
 
+// Same query as the CSS breakpoints, so JS and CSS never disagree about which layout is active
+// (window.innerWidth excludes the scrollbar; media queries don't).
+const QUERY = '(max-width: 767px)';
+
 export function useIsMobile(): boolean {
   const [mobile, setMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 767 : false
+    typeof window !== 'undefined' ? window.matchMedia(QUERY).matches : false
   );
 
   useEffect(() => {
-    const update = () => setMobile(window.innerWidth <= 767);
-    window.addEventListener('resize', update, { passive: true });
-    return () => window.removeEventListener('resize', update);
+    const mq = window.matchMedia(QUERY);
+    const update = () => setMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
   }, []);
 
   return mobile;

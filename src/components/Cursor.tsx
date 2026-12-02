@@ -1,15 +1,21 @@
 import { useRef, useEffect, useState } from 'react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface CursorProps {
   enabled: boolean;
 }
 
+// Same query as the CSS that hides the native cursor, so the dot only exists where it replaces it.
+const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
+
 export function Cursor({ enabled }: CursorProps) {
   const dotRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState('');
+  const finePointer = useMediaQuery(FINE_POINTER_QUERY);
+  const active = enabled && finePointer;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     let x = window.innerWidth / 2, y = window.innerHeight / 2;
     let tx = x, ty = y;
     let raf: number;
@@ -40,9 +46,9 @@ export function Cursor({ enabled }: CursorProps) {
       window.removeEventListener('mouseover', onOver);
       cancelAnimationFrame(raf);
     };
-  }, [enabled]);
+  }, [active]);
 
-  if (!enabled) return null;
+  if (!active) return null;
   const cls = 'cursor' + (mode === 'view' ? ' is-view' : mode === 'link' ? ' is-link' : '');
   return (
     <div ref={dotRef} className={cls}>

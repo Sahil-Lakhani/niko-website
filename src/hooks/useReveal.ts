@@ -3,11 +3,9 @@ import type { RefObject } from 'react';
 
 interface RevealOptions {
   delay?: number;
-  threshold?: number;
-  once?: boolean;
 }
 
-export function useReveal(ref: RefObject<Element | null>, { delay = 0, threshold = 0.18, once = true }: RevealOptions = {}) {
+export function useReveal(ref: RefObject<Element | null>, { delay = 0 }: RevealOptions = {}) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -16,13 +14,11 @@ export function useReveal(ref: RefObject<Element | null>, { delay = 0, threshold
       entries.forEach(e => {
         if (e.isIntersecting) {
           e.target.classList.add('is-in');
-          if (once) io.unobserve(e.target);
-        } else if (!once) {
-          e.target.classList.remove('is-in');
+          io.unobserve(e.target);
         }
       });
-    }, { threshold, rootMargin: '0px 0px -8% 0px' });
+    }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [delay, threshold, once]);
+  }, [ref, delay]);
 }
