@@ -17,7 +17,8 @@ export const RIM = 12;          // dark frame moulding
 export const Z0 = -560;         // centre of the first bay
 export const DOOR_Z = Z0 + BAY / 2;
 export const LOOK = 1050;       // how far ahead the print you are "walking past" sits
-export const GLANCE = 17;      // degrees the head turns toward that print
+export const GLANCE = 12;       // degrees the head turns toward that print
+export const SIDE = 80;         // how far the walk drifts away from the wall being looked at
 
 export interface Hung {
   photo: Photo;

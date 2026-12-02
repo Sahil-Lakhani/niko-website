@@ -4,8 +4,8 @@ import { photoNumber, photoSrc } from '../data/photos';
 import { memory, liftStyle, VT_NAME } from '../state/memory';
 import { navigate } from '../hooks/useRoute';
 import {
-  BAY, CEIL_Y, DOOR_Z, END_Z, FLOOR_Y, FRAME_Y, GLANCE, HUNG, HW, MAT, RIM,
-  Z_MAX, Z_MIN, Z_START, currentAt, standAt,
+  BAY, CEIL_Y, DOOR_Z, END_Z, FLOOR_Y, FRAME_Y, GLANCE, HUNG, HW, LOOK, MAT, RIM, SIDE,
+  Z0, Z_MAX, Z_MIN, Z_START, currentAt, standAt,
 } from './geometry';
 
 export interface HallState {
@@ -26,6 +26,29 @@ interface Cam { x: number; y: number; z: number; yaw: number; pitch: number }
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
+const smoothstep = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** Critically damped spring (Unity's SmoothDamp). Returns [value, velocity]. */
+function smoothDamp(cur: number, target: number, vel: number, smoothTime: number, dt: number): [number, number] {
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = cur - target;
+  const temp = (vel + omega * change) * dt;
+  return [target + (change + temp) * exp, (vel - omega * temp) * exp];
+}
+
+/** -1 facing the left wall, +1 the right, gliding between prints; 0 at the door and the far wall. */
+function swayAt(tz: number) {
+  const u = (Z0 - (tz - LOOK)) / BAY;
+  const fade = smoothstep(-0.5, 0, u) * (1 - smoothstep(HUNG.length - 1, HUNG.length - 0.5, u));
+  return -Math.cos(Math.PI * u) * fade;
+}
+
+const SETTLE_MS = 220;
 
 /** Perspective (px) and how far to stand from a print to see it whole. */
 function lens() {
@@ -51,6 +74,9 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
       focus: memory.hall?.focus ?? -1,
       vel: 0,
       cam: null as Cam | null,
+      camVel: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 } as Cam,
+      lastInput: 0,
+      pointerDown: false,
       dragged: false,
       lens: { P: 900, d: 560 },
       lastCur: -99,
@@ -131,10 +157,10 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
           const h = HUNG[s.focus];
           return { x: h.side * (HW - s.lens.d), y: FRAME_Y * 0.9, z: h.z, yaw: h.side * 90, pitch: 0 };
         }
-        const c = currentAt(s.tz);
-        const side = c >= 0 ? HUNG[c].side : 0;
-        // Glance toward the print you are passing and drift away from its wall
-        return { x: -side * 110, y: 0, z: s.tz, yaw: side * GLANCE, pitch: 0 };
+        // Glance toward the print you are passing and drift away from its wall,
+        // as a continuous function of position so it never snaps between bays
+        const sway = swayAt(s.tz);
+        return { x: -sway * SIDE, y: 0, z: s.tz, yaw: sway * GLANCE, pitch: 0 };
       };
 
       // ---------- arrival: fly in low from outside the door ----------
@@ -159,8 +185,11 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
       // ---------- frame loop ----------
       let raf = 0;
       let lastT = 0;
+      const bayHidden: boolean[] = [];
+      const bayFog: number[] = [];
       const tick = (t: number) => {
         const f = lastT ? Math.min((t - lastT) / 16.67, 4) : 1;
+        const dt = f / 60;
         lastT = t;
         const cam = s.cam!;
 
@@ -168,6 +197,12 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
         if (Math.abs(s.vel) > 0.05) {
           s.tz = clamp(s.tz + s.vel * f, Z_MIN, Z_MAX);
           s.vel *= Math.pow(0.92, f);
+        }
+
+        // soft settle: once input stops, come to rest in front of the nearest print
+        if (!introRunning && !s.pointerDown && s.focus < 0 && Math.abs(s.vel) < 0.5 && t - s.lastInput > SETTLE_MS) {
+          const c = currentAt(s.tz);
+          if (c >= 0) s.tz = standAt(c);
         }
 
         const tg = target();
@@ -182,13 +217,14 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
             onIntroDone();
           }
         } else {
-          const a = 1 - Math.pow(1 - (s.focus >= 0 ? 0.075 : 0.08), f);
-          const ay = 1 - Math.pow(1 - 0.06, f);
-          cam.x += (tg.x - cam.x) * ay;
-          cam.y += (tg.y - cam.y) * a;
-          cam.z += (tg.z - cam.z) * a;
-          cam.yaw += (tg.yaw - cam.yaw) * ay;
-          cam.pitch += (tg.pitch - cam.pitch) * a;
+          // Springs: no velocity jumps when the target moves. The head turn trails the walk a little.
+          const focused = s.focus >= 0;
+          const times: Cam = reduced
+            ? { x: 0.05, y: 0.05, z: 0.05, yaw: 0.05, pitch: 0.05 }
+            : { x: focused ? 0.4 : 0.5, y: 0.35, z: focused ? 0.38 : 0.35, yaw: focused ? 0.4 : 0.5, pitch: 0.35 };
+          (Object.keys(cam) as (keyof Cam)[]).forEach(key => {
+            [cam[key], s.camVel[key]] = smoothDamp(cam[key], tg[key], s.camVel[key], times[key], dt);
+          });
         }
 
         world.style.transform =
@@ -202,8 +238,16 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
           const behind = h.z - BAY / 2 - cam.z;
           const lookingSide = Math.abs(cam.yaw) > 45;
           const hide = behind > (lookingSide ? 900 : 260) || ahead > 9000;
-          el.style.visibility = hide ? 'hidden' : '';
-          el.style.setProperty('--fog', String(clamp((ahead - 900) / 5200, 0, 0.9).toFixed(3)));
+          if (bayHidden[i] !== hide) {
+            bayHidden[i] = hide;
+            el.style.visibility = hide ? 'hidden' : '';
+          }
+          // Only touch --fog when it visibly changes: each write restyles the whole bay
+          const fog = Math.round(clamp((ahead - 900) / 5200, 0, 0.9) * 50) / 50;
+          if (bayFog[i] !== fog) {
+            bayFog[i] = fog;
+            el.style.setProperty('--fog', String(fog));
+          }
         });
 
         const cur = s.focus >= 0 ? s.focus : currentAt(cam.z);
@@ -235,7 +279,9 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
         e.preventDefault();
         stopIntro();
         const unit = e.deltaMode === 1 ? 36 : e.deltaMode === 2 ? window.innerHeight : 1;
-        const d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
+        // Clamp so one mouse-wheel notch is a step the spring can glide, not a jump
+        const d = clamp((Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit, -120, 120);
+        s.lastInput = performance.now();
         if (s.focus >= 0) {
           if (Math.abs(d) < 12) return;
           s.tz = standAt(s.focus);
@@ -250,6 +296,8 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
       const onDown = (e: PointerEvent) => {
         if (e.button !== 0) return;
         down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: e.timeStamp, id: e.pointerId };
+        s.pointerDown = true;
+        s.lastInput = performance.now();
         s.dragged = false;
         s.vel = 0;
         samples = [];
@@ -266,6 +314,7 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
           if (s.focus >= 0) { s.tz = standAt(s.focus); setFocusBoth(-1); }
         }
         if (!s.dragged) return;
+        s.lastInput = performance.now();
         // Pulling the floor toward you walks forward: drag up or left
         const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
         const k = 2.6 * (900 / Math.max(500, window.innerHeight));
@@ -282,6 +331,8 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
           s.vel = clamp((dist / dt) * 16.67, -90, 90);
           view.classList.remove('is-dragging');
         }
+        s.pointerDown = false;
+        s.lastInput = performance.now();
         down = null;
       };
 
@@ -305,6 +356,7 @@ export const Hall = forwardRef<HallApi, { onState: (s: HallState) => void; onInt
           case 'Escape': if (s.focus < 0) return; A.stepBack(); break;
           default: return;
         }
+        s.lastInput = performance.now();
         stopIntro();
         e.preventDefault();
       };
