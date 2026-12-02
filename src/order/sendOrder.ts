@@ -1,6 +1,8 @@
 import { photoNumber } from '../data/photos';
 import type { Photo } from '../data/photos';
 import { EMAIL } from '../data/site';
+import { paperLabel, sizeLabel } from '../data/prints';
+import { getChoice } from './selection';
 
 const ENDPOINT = 'https://api.web3forms.com/submit';
 
@@ -37,7 +39,8 @@ export function buildOrder(
 
   const lines = ['Photos:'];
   sorted.forEach(p => {
-    lines.push(`N° ${photoNumber(p.file)} — ${p.place}, ${p.year} — ${p.cat} — file ${p.file}.jpg`);
+    const c = getChoice(p.file);
+    lines.push(`N° ${photoNumber(p.file)} — ${p.place}, ${p.year} — ${p.cat} — ${sizeLabel(c.size)}, ${paperLabel(c.paper)} — file ${p.file}.jpg`);
   });
   const note = form.note.trim();
   if (note) lines.push('', 'Note:', note);
@@ -74,6 +77,24 @@ export async function sendOrder(photos: readonly Photo[], form: OrderForm): Prom
     const success = !!json && typeof json === 'object' && (json as { success?: unknown }).success === true;
     if (res.ok && success) return { ok: true };
     return { ok: false, error: 'The server did not accept the order.' };
+  } catch {
+    return { ok: false, error: 'Check your connection and try again.' };
+  }
+}
+
+/** Newsletter sign-up: Web3Forms when configured, otherwise a pre-filled email. */
+export async function subscribe(email: string): Promise<SendResult | { ok: 'mailto'; href: string }> {
+  const subject = 'Newsletter — subscribe';
+  if (!WEB3FORMS_KEY) {
+    return { ok: 'mailto', href: `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Please add ${email} to the letters.`)}` };
+  }
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject, from_name: 'Niko website', email, message: `Newsletter sign-up: ${email}` }),
+    });
+    return res.ok ? { ok: true } : { ok: false, error: 'The server did not accept it.' };
   } catch {
     return { ok: false, error: 'Check your connection and try again.' };
   }

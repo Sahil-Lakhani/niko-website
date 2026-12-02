@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { NIKO_PHOTOS } from '../data/photos';
+import { DEFAULT_CHOICE, PRINT_PAPERS, PRINT_SIZES } from '../data/prints';
+import type { PrintChoice } from '../data/prints';
 
 /**
  * Photos picked for a print order, shared by every component through a
@@ -82,4 +84,51 @@ export function removeSelected(file: string) {
 
 export function clearSelection() {
   if (state.length) set([]);
+}
+
+/* ------------------------------------------------------------------ *
+ * Size / paper chosen per photo on the print page (stored separately so
+ * old saved selections keep working).
+ * ------------------------------------------------------------------ */
+const OPT_KEY = 'niko-order-options';
+type Choices = Record<string, PrintChoice>;
+
+function loadChoices(): Choices {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(OPT_KEY) ?? '{}') as unknown;
+    if (!raw || typeof raw !== 'object') return {};
+    const out: Choices = {};
+    Object.entries(raw as Record<string, unknown>).forEach(([file, v]) => {
+      const c = v as Partial<PrintChoice> | null;
+      if (!KNOWN.has(file) || !c) return;
+      const size = PRINT_SIZES.some(s => s.id === c.size) ? c.size! : DEFAULT_CHOICE.size;
+      const paper = PRINT_PAPERS.some(s => s.id === c.paper) ? c.paper! : DEFAULT_CHOICE.paper;
+      out[file] = { size, paper };
+    });
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+let choices: Choices = typeof window !== 'undefined' ? loadChoices() : {};
+const choiceListeners = new Set<() => void>();
+
+export function setChoice(file: string, next: Partial<PrintChoice>) {
+  if (!KNOWN.has(file)) return;
+  choices = { ...choices, [file]: { ...DEFAULT_CHOICE, ...choices[file], ...next } };
+  try { window.localStorage.setItem(OPT_KEY, JSON.stringify(choices)); } catch { /* ignore */ }
+  choiceListeners.forEach(l => l());
+}
+
+export function getChoice(file: string): PrintChoice {
+  return choices[file] ?? DEFAULT_CHOICE;
+}
+
+const subscribeChoices = (l: () => void) => { choiceListeners.add(l); return () => { choiceListeners.delete(l); }; };
+const choicesSnapshot = () => choices;
+
+/** All chosen sizes / papers, keyed by photo file. */
+export function useChoices(): Choices {
+  return useSyncExternalStore(subscribeChoices, choicesSnapshot, choicesSnapshot);
 }

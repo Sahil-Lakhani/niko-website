@@ -29,7 +29,7 @@ export function SelectButton({ file, variant = 'icon', className = '' }: {
       aria-label={variant === 'icon'
         ? (selected ? `Remove photo ${n} from order` : `Add photo ${n} to order`)
         : undefined}
-      data-cursor="link"
+      data-tip={selected ? 'Remove from selection' : 'Add to selection'}
       onClick={() => toggleSelected(file)}
     >
       {variant === 'icon' ? icon : (

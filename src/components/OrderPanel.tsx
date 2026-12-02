@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { NIKO_PHOTOS, photoNumber, photoSrc } from '../data/photos';
-import { clearSelection, removeSelected, useSelection } from '../order/selection';
+import { clearSelection, getChoice, removeSelected, useChoices, useSelection } from '../order/selection';
+import { paperLabel, sizeLabel } from '../data/prints';
 import { WEB3FORMS_KEY, orderMailto, sendOrder, sortByNumber } from '../order/sendOrder';
 import type { OrderForm } from '../order/sendOrder';
 
@@ -33,6 +34,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
   onClose: () => void;
 }) {
   const selection = useSelection();
+  useChoices();
   const photos = sortByNumber(NIKO_PHOTOS.filter(p => selection.includes(p.file)));
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [errors, setErrors] = useState<Errors>({});
@@ -132,10 +134,10 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
       >
         <header className="order-panel__head">
           <h2 id="order-panel-title" className="order-panel__title" ref={headingRef} tabIndex={-1}>
-            {status.kind === 'success' ? 'Order sent' : 'Order prints'}
+            {status.kind === 'success' ? 'Sent to the studio' : 'Your selection'}
           </h2>
-          <button type="button" className="order-panel__close" onClick={onClose} data-cursor="link">
-            [ Close ]
+          <button type="button" className="order-panel__close" onClick={onClose} aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" /></svg>
           </button>
         </header>
 
@@ -144,20 +146,22 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
             <div className="order-panel__done" role="status">
               <p>Order sent. Niko will reply to <strong>{status.email}</strong>.</p>
               <p className="order-panel__hint">Prices, sizes and delivery are agreed by email.</p>
-              <button type="button" className="order-panel__primary" onClick={onClose} data-cursor="link">
+              <button type="button" className="order-panel__primary" onClick={onClose}>
                 Close
               </button>
             </div>
           ) : !photos.length ? (
             <div className="order-panel__done">
-              <p>No photos selected yet. Use the + on any photo to add it to your order.</p>
-              <button type="button" className="order-panel__primary" onClick={onClose} data-cursor="link">
-                Back to the photos
+              <p className="kicker">Nothing hangs here</p>
+              <p className="order-panel__empty-title">Your selection is empty</p>
+              <p className="order-panel__hint"><em>Walk the hall and press + on any print you would like on your own wall.</em></p>
+              <button type="button" className="order-panel__primary" onClick={onClose}>
+                Keep walking
               </button>
             </div>
           ) : (
             <>
-              <p className="order-panel__label">Selection · {count}</p>
+              <p className="order-panel__label kicker">{count} on your list</p>
               <ul className="order-panel__list">
                 {photos.map(p => {
                   const n = photoNumber(p.file);
@@ -166,14 +170,14 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                       <img src={photoSrc(p)} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
                       <span className="order-panel__item-text">
                         <span className="order-panel__no">N° {n}</span>
-                        <span>{p.place}, {p.year}</span>
+                        <span className="order-panel__name">{p.place}, {p.year}</span>
+                        <span className="order-panel__opts">{sizeLabel(getChoice(p.file).size)} · {paperLabel(getChoice(p.file).paper)}</span>
                       </span>
                       <button
                         type="button"
                         className="order-panel__remove"
                         onClick={() => remove(p.file)}
                         aria-label={`Remove photo ${n} from order`}
-                        data-cursor="link"
                       >
                         Remove
                       </button>
@@ -185,7 +189,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
               {!WEB3FORMS_KEY ? (
                 <div className="order-panel__fallback">
                   <p>Send this list to Niko from your own email app. Prices, sizes and delivery are agreed by reply.</p>
-                  <a className="order-panel__primary" href={mailto} data-cursor="link">Email this order</a>
+                  <a className="order-panel__primary" href={mailto}>Email this order</a>
                 </div>
               ) : (
                 <form className="order-panel__form" onSubmit={submit} noValidate>
@@ -259,15 +263,15 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                     <div className="order-panel__error" role="alert">
                       <p>Couldn't send the order. {status.message}</p>
                       <div className="order-panel__error-actions">
-                        <button type="button" className="order-panel__secondary" onClick={() => submit()} data-cursor="link">
+                        <button type="button" className="order-panel__secondary" onClick={() => submit()}>
                           Retry
                         </button>
-                        <a className="order-panel__link" href={mailto} data-cursor="link">Email the order instead</a>
+                        <a className="order-panel__link" href={mailto}>Email the order instead</a>
                       </div>
                     </div>
                   )}
 
-                  <button type="submit" className="order-panel__primary" disabled={sending} data-cursor="link">
+                  <button type="submit" className="order-panel__primary" disabled={sending}>
                     {sending ? 'Sending…' : `Send order · ${count}`}
                   </button>
                   <p className="sr-only" role="status">{sending ? 'Sending order' : ''}</p>
