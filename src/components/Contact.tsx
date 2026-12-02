@@ -1,83 +1,152 @@
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Reveal, MaskHeading } from './Reveal';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { useGSAP } from '@gsap/react';
 
-interface InfoItem {
-  dt: string;
-  dd: ReactNode;
+import { EMAIL } from '../data/site';
+
+gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
+
+// Fill in real URLs here; entries without one render as plain text
+// instead of a dead link.
+const LINKS = {
+  map:       '',
+  webber:    '',
+  instagram: '',
+  arena:     '',
+  tumblr:    '',
+  subscribe: `mailto:${EMAIL}?subject=${encodeURIComponent('Newsletter — subscribe')}`,
+};
+
+function ExtLink({ href, children }: { href: string; children: ReactNode }) {
+  if (!href) return <span>{children}</span>;
+  const external = /^https?:/.test(href);
+  return (
+    <a href={href} data-cursor="link" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      {children}
+    </a>
+  );
 }
 
-const INFO: InfoItem[] = [
-  {
-    dt: 'Studio',
-    dd: <>Rua do Açúcar 64<br />Lisbon, Portugal</>,
-  },
-  {
-    dt: 'Representation',
-    dd: <>EU — <a href="#">M.A.P. Agency</a><br />NA — <a href="#">Webber Represents</a></>,
-  },
-  {
-    dt: 'Social',
-    dd: <><a href="#">Instagram</a><br /><a href="#">Are.na</a> · <a href="#">Tumblr</a></>,
-  },
-  {
-    dt: 'Newsletter',
-    dd: <><a href="#">Subscribe</a><br />A few frames, four times a year.</>,
-  },
-];
+// Last frames on the roll — printed along the film rebate like a contact sheet
+const FRAMES = [21, 22, 23, 24];
 
 export function Contact() {
+  const root = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied('done');
+    } catch {
+      setCopied('failed');
+    }
+    window.setTimeout(() => setCopied('idle'), 2200);
+  };
+
+  useGSAP(() => {
+    const el = root.current;
+    if (!el) return;
+
+    // Lazy images above change the page height; keep trigger positions honest
+    let t = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+    });
+    ro.observe(document.body);
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const split = SplitText.create(el.querySelector('.ct__title'), { type: 'words', mask: 'words' });
+
+      // One entrance: the heading rises, details settle, the film advances in
+      gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 65%', once: true } })
+        .from(split.words, { yPercent: 115, duration: 1.2, ease: 'expo.out', stagger: 0.09 })
+        .from('.ct__grid > *', { autoAlpha: 0, duration: 0.9, ease: 'power2.out', stagger: 0.07 }, '-=0.7')
+        .from('.ct__film-track', { xPercent: -18, duration: 1.8, ease: 'power3.out' }, '<');
+
+      // The address develops like a print in the tray as the section scrolls in
+      gsap.fromTo('.ct__email-text',
+        { filter: 'blur(14px)', color: '#d6d2c8', letterSpacing: '0.02em' },
+        {
+          filter: 'blur(0px)', color: '#2a2826', letterSpacing: '-0.035em', ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 20%', scrub: 0.6 },
+        });
+      gsap.from('.ct__arrow, .ct__copy', {
+        autoAlpha: 0, ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top 40%', end: 'top 20%', scrub: 0.6 },
+      });
+
+      return () => split.revert();
+    });
+
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(t);
+    };
+  }, { scope: root });
+
   return (
-    <section className="contact-page" id="contact" data-screen-label="04 Contact">
+    <div className="ct" ref={root} data-screen-label="04 Contact">
+      <h2 className="ct__title">Get in touch.</h2>
 
-      {/* Top strip */}
-      <Reveal as="div" className="contact-top">
-        <span className="contact-top__label">N° 04 · Niko Photography</span>
-        <span className="contact-top__note">Open for commissions, editorial &amp; long-form. Replies within 48 h.</span>
-      </Reveal>
-
-      {/* Hero heading */}
-      <div className="contact-hero">
-        <MaskHeading
-          as="h2"
-          text={"Get in\ntouch."}
-          delayStep={160}
-          className="contact-heading"
-        />
+      <div className="ct__mail">
+        <a className="ct__email" href={`mailto:${EMAIL}`} data-cursor="link">
+          <span className="ct__email-text">{EMAIL}</span>
+          <span className="ct__arrow" aria-hidden="true">↗</span>
+        </a>
+        <button className="ct__copy" type="button" onClick={copy} data-cursor="link" aria-live="polite">
+          {copied === 'done' ? 'Copied' : copied === 'failed' ? "Couldn't copy" : 'Copy address'}
+        </button>
       </div>
 
-      {/* Email + sub block */}
-      <div className="contact-body">
-        <div className="contact-body__left">
-          <Reveal as="div" className="contact-available" delay={80}>
-            <span className="pulse" />
-            Available — Spring &amp; Summer 2026
-          </Reveal>
-          <Reveal as="a" href="mailto:hello@niko.studio" className="contact-email" delay={180}>
-            hello@niko.studio
-            <span className="contact-email__arrow" aria-hidden="true">↗</span>
-          </Reveal>
+      <div className="ct__grid">
+        <div className="ct__intro">
+          <p className="ct__lede">
+            For assignments, prints and editions, or press. I read everything and reply within two days.
+          </p>
+          <p className="ct__avail"><span className="ct__dot" aria-hidden="true" />Booking spring and summer 2026</p>
         </div>
-        <Reveal as="p" className="contact-sub" delay={280}>
-          For assignments, prints &amp; editions, press inquiries, or just to send a postcard
-          from somewhere good.
-        </Reveal>
-      </div>
 
-      {/* Bottom info strip + footer */}
-      <div className="contact-foot">
-        <dl className="contact-info">
-          {INFO.map((item, i) => (
-            <Reveal as="div" key={item.dt} className="contact-info__item" delay={100 + i * 80}>
-              <dt>{item.dt}</dt>
-              <dd>{item.dd}</dd>
-            </Reveal>
-          ))}
+        <dl className="ct__col">
+          <dt>Studio</dt>
+          <dd>Rua do Açúcar 64<br />Lisbon, Portugal</dd>
         </dl>
-        <div className="contact-copyright">
-          © 2026 Niko Photography &nbsp;·&nbsp; Hand printed in Lisbon &nbsp;·&nbsp; Index 01 — 24
-        </div>
+
+        <dl className="ct__col">
+          <dt>Elsewhere</dt>
+          <dd>
+            <ExtLink href={LINKS.instagram}>Instagram</ExtLink><br />
+            <ExtLink href={LINKS.arena}>Are.na</ExtLink><br />
+            <ExtLink href={LINKS.tumblr}>Tumblr</ExtLink><br />
+            <ExtLink href={LINKS.subscribe}>Newsletter</ExtLink>, four times a year
+          </dd>
+        </dl>
+
+        <dl className="ct__col">
+          <dt>Represented by</dt>
+          <dd>
+            <ExtLink href={LINKS.map}>M.A.P. Agency</ExtLink>, Europe<br />
+            <ExtLink href={LINKS.webber}>Webber Represents</ExtLink>, North America
+          </dd>
+        </dl>
       </div>
 
-    </section>
+      <footer className="ct__film">
+        <div className="ct__film-track">
+          <span className="ct__film-brand" aria-hidden="true">NIKO 400</span>
+          {FRAMES.map(n => (
+            <span key={n} className="ct__film-frame" aria-hidden="true">
+              <span>{n}</span><span>▸{n}A</span>
+            </span>
+          ))}
+          <span className="ct__film-copy">© 2026 Niko Photography, hand printed in Lisbon</span>
+        </div>
+      </footer>
+    </div>
   );
 }
