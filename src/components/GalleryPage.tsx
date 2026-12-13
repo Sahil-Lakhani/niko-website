@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NIKO_PHOTOS, NIKO_CATEGORIES, photoSrc } from '../data/photos';
 import { isSelected, useSelection } from '../order/selection';
 import { SelectButton } from './SelectButton';
+import { isModalOpen } from '../hooks/useModal';
 
 const ARROW = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -56,8 +57,9 @@ export function GalleryPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Arrow keys belong to text fields and open dialogs (e.g. the order panel)
-      if (e.target instanceof Element && e.target.closest('input, textarea, [aria-modal="true"]')) return;
+      // Arrow keys belong to form fields and open dialogs (picker, order panel)
+      if (isModalOpen()) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [aria-modal="true"]')) return;
       const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       if (!dir || !visible.length) return;
       setActive(visible[stepPos(posInVisible, dir, visible.length)].i);

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useModal } from '../hooks/useModal';
 
 interface NavLink {
   href: string;
@@ -27,18 +28,9 @@ export function Nav({ center = 'NIKO' }: NavProps) {
     !href.includes('#') && normalisePath(href) === normalisePath(window.location.pathname);
 
   // While the mobile menu is open: lock page scroll, close on Escape
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open]);
+  useModal(open, e => {
+    if (e.key === 'Escape') setOpen(false);
+  });
 
   return (
     <>

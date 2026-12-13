@@ -3,6 +3,7 @@ import type { CSSProperties, TouchEvent } from 'react';
 import { photoSrc } from '../data/photos';
 import type { Photo } from '../data/photos';
 import { SelectButton } from './SelectButton';
+import { trapTab, useModal } from '../hooks/useModal';
 
 const SWIPE_PX = 50;
 
@@ -33,33 +34,17 @@ export function Lightbox({ photos, index, onClose, onChange }: {
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
-    return () => opener?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') onChange((index + 1) % photos.length);
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') onChange((index - 1 + photos.length) % photos.length);
-      if (e.key === 'Tab') {
-        // Keep focus cycling among the dialog's buttons
-        const buttons = Array.from(dialogRef.current?.querySelectorAll('button') ?? []);
-        if (!buttons.length) return;
-        e.preventDefault();
-        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        const step = e.shiftKey ? -1 : 1;
-        const to = at < 0 ? 0 : (at + step + buttons.length) % buttons.length;
-        buttons[to].focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [open, index, photos.length, onClose, onChange]);
+  useModal(open, e => {
+    if (e.key === 'Escape') onClose();
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }
+    else trapTab(e, dialogRef.current);
+  });
 
   // Warm up the neighbours so Prev / Next are instant
   useEffect(() => {
