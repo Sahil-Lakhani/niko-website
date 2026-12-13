@@ -20,7 +20,7 @@ No test runner is configured.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` and set `VITE_WEB3FORMS_KEY` to a Web3Forms access key. The key is read at build time. Without it, the order form is disabled and the panel offers an "Email this order" mailto link instead. Never commit `.env.local`.
+Copy `.env.example` to `.env.local` and set `WEB3FORMS_KEY` to a Web3Forms access key. The key is read at build time. Without it, the order form is disabled and the panel offers an "Email this order" mailto link instead. Never commit `.env.local`.
 
 ## Stack
 
@@ -158,7 +158,7 @@ Order state is shared through a module-level store with no provider. Modals use 
 | Carousel and About photos | `HERO_PHOTOS` and `MOBILE_HERO_PHOTOS` in `photos.ts`; `ABOUT_PHOTOS` |
 | Print sizes, resolutions, quantity limits, default size/resolution | `src/order/options.ts` |
 | Studio email (contact, order fallback) | `src/data/site.ts` (`EMAIL`) |
-| Web3Forms key | `.env.local`: `VITE_WEB3FORMS_KEY` (rebuild after changing) |
+| Web3Forms key | `.env.local`: `WEB3FORMS_KEY` (rebuild after changing) |
 | Contact social links, agency links | `LINKS` in `src/components/Contact.tsx` |
 | Nav links | `LINKS` in `src/components/Nav.tsx` |
 | Colours and layout | CSS custom properties at the top of `src/index.css` |

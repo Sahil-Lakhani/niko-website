@@ -19,7 +19,7 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run preview` | Serve the production build locally |
 
-Without `VITE_WEB3FORMS_KEY` the site still works. The order panel then offers a mailto link instead of sending directly.
+Without `WEB3FORMS_KEY` the site still works. The order panel then offers a mailto link instead of sending directly.
 
 ## Documentation
 

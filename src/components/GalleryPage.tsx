@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NIKO_PHOTOS, NIKO_CATEGORIES, photoSrc } from '../data/photos';
 import { isSelected, useSelection } from '../order/selection';
 import { SelectButton } from './SelectButton';
+import { Lightbox } from './Lightbox';
 import { isModalOpen } from '../hooks/useModal';
 
 const ARROW = (d: string) => (
@@ -25,6 +26,7 @@ export function GalleryPage() {
   const [filter, setFilter] = useState<Filter>('All');
   const [active, setActive] = useState(0); // index into full photos array
   const selection = useSelection();
+  const [viewing, setViewing] = useState(false); // big viewer + order form
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { All: photos.length };
@@ -131,7 +133,18 @@ export function GalleryPage() {
 
         {/* Right — showcase */}
         <div className="gp__showcase">
-          <div className="gp__stage" data-cursor="view" style={{ aspectRatio: `${cur.w} / ${cur.h}` }}>
+          <div
+            className="gp__stage"
+            data-cursor="view"
+            style={{ aspectRatio: `${cur.w} / ${cur.h}` }}
+            role="button"
+            tabIndex={0}
+            aria-label={`View ${cur.place} ${cur.year} and order a print`}
+            onClick={() => setViewing(true)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewing(true); }
+            }}
+          >
             <figure className="gp__frame">
               <img key={active} src={photoSrc(cur, 'lg')} alt={`${cur.place} ${cur.year}`} />
               <span className="badge"><span>{cur.cat}</span></span>
@@ -166,6 +179,13 @@ export function GalleryPage() {
           </div>
         </div>
       </div>
+
+      <Lightbox
+        photos={visible}
+        index={viewing ? posInVisible : -1}
+        onClose={() => setViewing(false)}
+        onChange={pos => setActive(visible[pos].i)}
+      />
 
       <footer className="footer">
         <div>© 2026 Niko Photography</div>

@@ -7,7 +7,7 @@ import type { OrderItem } from './selection';
 const ENDPOINT = 'https://api.web3forms.com/submit';
 
 /** Public Web3Forms access key (empty when not configured). */
-export const WEB3FORMS_KEY = (import.meta.env.VITE_WEB3FORMS_KEY ?? '').trim();
+export const WEB3FORMS_KEY = (import.meta.env.WEB3FORMS_KEY ?? '').trim();
 
 export interface OrderForm {
   name: string;

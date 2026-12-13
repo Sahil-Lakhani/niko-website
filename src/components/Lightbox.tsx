@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, TouchEvent } from 'react';
 import { photoSrc } from '../data/photos';
 import type { Photo } from '../data/photos';
-import { SelectButton } from './SelectButton';
+import { PrintOptions } from './PrintPicker';
+import { setPanelOpen } from '../order/selection';
 import { trapTab, useModal } from '../hooks/useModal';
 
 const SWIPE_PX = 50;
 
 /**
- * Full-screen viewer. The small image (already loaded by the grid tile) shows
+ * Full-screen viewer with the print order form beside the image (below it on
+ * phones), so opening a photo goes straight to choosing a print. The small image (already loaded by the grid tile) shows
  * instantly; the large one fades in over it once downloaded, so a frame never
  * sits on a black screen waiting — and if the large file fails, the small one
  * stays visible.
@@ -23,7 +25,6 @@ export function Lightbox({ photos, index, onClose, onChange }: {
   const p = open ? photos[index] : null;
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const prev = () => onChange((index - 1 + photos.length) % photos.length);
@@ -33,14 +34,17 @@ export function Lightbox({ photos, index, onClose, onChange }: {
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeRef.current?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('#lightbox-order')?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
     };
   }, [open]);
 
   useModal(open, e => {
+    // Arrow keys belong to the form (radio groups, quantity) while it has focus
+    const inForm = e.target instanceof Element && e.target.closest('.lightbox__panel');
     if (e.key === 'Escape') onClose();
+    else if (inForm && e.key.startsWith('Arrow')) return;
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }
     else trapTab(e, dialogRef.current);
@@ -56,6 +60,11 @@ export function Lightbox({ photos, index, onClose, onChange }: {
   }, [open, index, photos]);
 
   const onTouchStart = (e: TouchEvent) => {
+    // Swipes only change photo on the image, not while using the order form
+    if (e.target instanceof Element && e.target.closest('.lightbox__panel')) {
+      touchStart.current = null;
+      return;
+    }
     const t = e.touches[0];
     touchStart.current = { x: t.clientX, y: t.clientY };
   };
@@ -84,31 +93,41 @@ export function Lightbox({ photos, index, onClose, onChange }: {
       {/* Children (including every focusable control) only exist while open */}
       {p && (
         <>
-          <div
-            className="lightbox__frame"
-            key={p.file}
-            style={{ '--ar': `${p.w / p.h}` } as CSSProperties}
-          >
-            <img className="lightbox__img" src={photoSrc(p)} alt={`${p.place} ${p.year}`} />
-            <img
-              className={'lightbox__img lightbox__img--lg' + (loaded[p.file] ? ' is-loaded' : '')}
-              src={photoSrc(p, 'lg')}
-              alt=""
-              onLoad={() => setLoaded(l => ({ ...l, [p.file]: true }))}
+          <div className="lightbox__stage">
+            <div
+              className="lightbox__frame"
+              key={p.file}
+              style={{ '--ar': `${p.w / p.h}` } as CSSProperties}
+            >
+              <img className="lightbox__img" src={photoSrc(p)} alt={`${p.place} ${p.year}`} />
+              <img
+                className={'lightbox__img lightbox__img--lg' + (loaded[p.file] ? ' is-loaded' : '')}
+                src={photoSrc(p, 'lg')}
+                alt=""
+                onLoad={() => setLoaded(l => ({ ...l, [p.file]: true }))}
+              />
+            </div>
+            <button className="lightbox__prev" onClick={prev} aria-label="Previous photo">← Prev</button>
+            <button className="lightbox__next" onClick={next} aria-label="Next photo">Next →</button>
+            <div className="lightbox__meta">
+              <span>{String(index + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}</span>
+              <span className="sep">—</span>
+              <span>{p.place}</span>
+              <span className="sep">—</span>
+              <span>{p.year}</span>
+            </div>
+          </div>
+          <aside className="lightbox__panel" aria-label="Order a print">
+            <PrintOptions
+              key={p.file}
+              photo={p}
+              titleId="lightbox-order"
+              onClose={onClose}
+              onContinue={next}
+              continueLabel="Next photo →"
+              onReview={() => { onClose(); setPanelOpen(true); }}
             />
-          </div>
-          <button ref={closeRef} className="lightbox__close" onClick={onClose} aria-label="Close">[ Close ]</button>
-          <button className="lightbox__prev" onClick={prev} aria-label="Previous photo">← Prev</button>
-          <button className="lightbox__next" onClick={next} aria-label="Next photo">Next →</button>
-          <div className="lightbox__meta">
-            <span>{String(index + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}</span>
-            <span className="sep">—</span>
-            <span>{p.place}</span>
-            <span className="sep">—</span>
-            <span>{p.year}</span>
-            <span className="sep">—</span>
-            <SelectButton file={p.file} variant="label" className="lightbox__order" />
-          </div>
+          </aside>
         </>
       )}
     </div>
