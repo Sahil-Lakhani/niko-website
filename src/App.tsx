@@ -10,6 +10,7 @@ import { Marquee } from './components/Marquee';
 import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { OrderBar } from './components/OrderBar';
+import { PrintPicker } from './components/PrintPicker';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useRoute } from './hooks/useRoute';
@@ -89,6 +90,7 @@ export default function App() {
           <GalleryPage />
         </main>
         <OrderBar />
+        <PrintPicker />
       </>
     );
   }
@@ -114,6 +116,7 @@ export default function App() {
         </section>
       </main>
       <OrderBar />
+      <PrintPicker />
     </>
   );
 }

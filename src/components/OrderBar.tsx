@@ -1,26 +1,26 @@
 import { useCallback, useState } from 'react';
-import { useSelection } from '../order/selection';
+import { printCount, setPanelOpen, usePanelOpen, useSelection } from '../order/selection';
 import type { OrderForm } from '../order/sendOrder';
 import { OrderPanel } from './OrderPanel';
 
 const EMPTY_FORM: OrderForm = { name: '', email: '', note: '', botcheck: false };
 
-/** Floating "Selection · 3 — Order prints" pill; opens the order panel. */
+/** Floating "Order · 3 prints — Review order" pill; opens the order panel. */
 export function OrderBar() {
-  const selection = useSelection();
-  const [open, setOpen] = useState(false);
+  const items = useSelection();
+  const open = usePanelOpen();
   // Lives here so a draft survives closing and reopening the panel
   const [form, setForm] = useState<OrderForm>(EMPTY_FORM);
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => setPanelOpen(false), []);
   const sent = useCallback(() => setForm(f => ({ ...EMPTY_FORM, name: f.name, email: f.email })), []);
 
-  const count = selection.length;
-  if (!count && !open) return null;
+  const prints = printCount(items);
+  if (!prints && !open) return null;
 
   return (
     <>
-      {count > 0 && (
+      {prints > 0 && (
         // Hidden with opacity (not visibility) while the panel is open, so focus
         // can return to the button the moment the panel closes.
         <div className={'order-bar' + (open ? ' is-hidden' : '')}>
@@ -28,11 +28,13 @@ export function OrderBar() {
             type="button"
             className="order-bar__btn"
             data-cursor="link"
-            onClick={() => setOpen(true)}
+            onClick={() => setPanelOpen(true)}
             aria-haspopup="dialog"
           >
-            <span className="order-bar__count">Selection · {count}</span>
-            <span className="order-bar__cta">Order prints →</span>
+            <span className="order-bar__count">
+              Order · {prints} {prints === 1 ? 'print' : 'prints'}
+            </span>
+            <span className="order-bar__cta">Review &amp; send →</span>
           </button>
         </div>
       )}

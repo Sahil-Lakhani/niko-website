@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { NIKO_PHOTOS, photoNumber, photoSrc } from '../data/photos';
-import { clearSelection, removeSelected, useSelection } from '../order/selection';
-import { WEB3FORMS_KEY, orderMailto, sendOrder, sortByNumber } from '../order/sendOrder';
+import { photoNumber, photoSrc } from '../data/photos';
+import { RESOLUTIONS, SIZES, resolutionLabel, sizeLabel } from '../order/options';
+import type { ResolutionId, SizeId } from '../order/options';
+import {
+  printCount, removeItems, removeItem, updateItem, useSelection,
+} from '../order/selection';
+import { WEB3FORMS_KEY, orderLines, orderMailto, sendOrder } from '../order/sendOrder';
 import type { OrderForm } from '../order/sendOrder';
+import { trapTab, useModal } from '../hooks/useModal';
+import { QtyStepper } from './PrintPicker';
 
 const NOTE_MAX = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled])';
 
 type Status =
   | { kind: 'idle' }
@@ -32,8 +37,9 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
   onSent: () => void;
   onClose: () => void;
 }) {
-  const selection = useSelection();
-  const photos = sortByNumber(NIKO_PHOTOS.filter(p => selection.includes(p.file)));
+  const items = useSelection();
+  const lines = orderLines(items);
+  const prints = printCount(items);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [errors, setErrors] = useState<Errors>({});
 
@@ -52,39 +58,14 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
   }, []);
 
   // Escape closes, Tab stays inside, page behind doesn't scroll
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const at = items.indexOf(document.activeElement as HTMLElement);
-      if (at < 0) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && at === 0) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && at === items.length - 1) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [onClose]);
+  useModal(true, e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+    } else {
+      trapTab(e, dialogRef.current);
+    }
+  });
 
   const update = (field: 'name' | 'email' | 'note', value: string) => {
     setForm(f => ({ ...f, [field]: value }));
@@ -93,17 +74,18 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (status.kind === 'sending' || !photos.length) return;
+    if (status.kind === 'sending' || !lines.length) return;
     const found = validate(form);
     setErrors(found);
     if (found.name) { nameRef.current?.focus(); return; }
     if (found.email) { emailRef.current?.focus(); return; }
 
     setStatus({ kind: 'sending' });
-    const result = await sendOrder(photos, form);
+    const sentIds = lines.map(l => l.id);
+    const result = await sendOrder(lines, form);
     if (result.ok) {
       setStatus({ kind: 'success', email: form.email.trim() });
-      clearSelection();
+      removeItems(sentIds);
       onSent();
       headingRef.current?.focus();
     } else {
@@ -111,14 +93,14 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
     }
   };
 
-  const remove = (file: string) => {
-    removeSelected(file);
+  const remove = (id: string) => {
+    removeItem(id);
     headingRef.current?.focus();
   };
 
   const sending = status.kind === 'sending';
-  const mailto = orderMailto(photos, form);
-  const count = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`;
+  const mailto = orderMailto(lines, form);
+  const count = `${prints} ${prints === 1 ? 'print' : 'prints'}`;
 
   return (
     <div className="order-panel">
@@ -132,7 +114,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
       >
         <header className="order-panel__head">
           <h2 id="order-panel-title" className="order-panel__title" ref={headingRef} tabIndex={-1}>
-            {status.kind === 'success' ? 'Order sent' : 'Order prints'}
+            {status.kind === 'success' ? 'Order sent' : 'Order a print'}
           </h2>
           <button type="button" className="order-panel__close" onClick={onClose} data-cursor="link">
             [ Close ]
@@ -143,54 +125,94 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
           {status.kind === 'success' ? (
             <div className="order-panel__done" role="status">
               <p>Order sent. Niko will reply to <strong>{status.email}</strong>.</p>
-              <p className="order-panel__hint">Prices, sizes and delivery are agreed by email.</p>
+              <p className="order-panel__hint">Prices and delivery are confirmed by email.</p>
               <button type="button" className="order-panel__primary" onClick={onClose} data-cursor="link">
                 Close
               </button>
             </div>
-          ) : !photos.length ? (
+          ) : !lines.length ? (
             <div className="order-panel__done">
-              <p>No photos selected yet. Use the + on any photo to add it to your order.</p>
+              <p>Your order is empty. Use the + on any photo to choose a size, resolution and quantity.</p>
               <button type="button" className="order-panel__primary" onClick={onClose} data-cursor="link">
                 Back to the photos
               </button>
             </div>
           ) : (
             <>
-              <p className="order-panel__label">Selection · {count}</p>
+              <p className="order-panel__label">
+                Your order · {count} · {lines.length} {lines.length === 1 ? 'line' : 'lines'}
+              </p>
               <ul className="order-panel__list">
-                {photos.map(p => {
+                {lines.map(l => {
+                  const p = l.photo;
                   const n = photoNumber(p.file);
                   return (
-                    <li key={p.file} className="order-panel__item">
+                    <li key={l.id} className="order-panel__item">
                       <img src={photoSrc(p)} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
                       <span className="order-panel__item-text">
-                        <span className="order-panel__no">N° {n}</span>
+                        <span className="order-panel__no">N° {n} · {p.file}.jpg</span>
                         <span>{p.place}, {p.year}</span>
                       </span>
                       <button
                         type="button"
                         className="order-panel__remove"
-                        onClick={() => remove(p.file)}
-                        aria-label={`Remove photo ${n} from order`}
+                        onClick={() => remove(l.id)}
+                        aria-label={`Remove ${sizeLabel(p, l.size)} print of photo ${n} from order`}
                         data-cursor="link"
                       >
                         Remove
                       </button>
+                      <div className="order-panel__opts">
+                        <label className="mini-field">
+                          <span>Size</span>
+                          <select
+                            value={l.size}
+                            onChange={e => updateItem(l.id, { size: e.target.value as SizeId })}
+                          >
+                            {SIZES.map(sz => <option key={sz.id} value={sz.id}>{sizeLabel(p, sz.id)}</option>)}
+                          </select>
+                        </label>
+                        <label className="mini-field">
+                          <span>Resolution</span>
+                          <select
+                            value={l.resolution}
+                            onChange={e => updateItem(l.id, { resolution: e.target.value as ResolutionId })}
+                          >
+                            {RESOLUTIONS.map(r => <option key={r.id} value={r.id}>{resolutionLabel(r.id)}</option>)}
+                          </select>
+                        </label>
+                        <div className="mini-field">
+                          <span id={`qty-${l.id}`}>Qty</span>
+                          <QtyStepper
+                            compact
+                            value={l.qty}
+                            onChange={q => updateItem(l.id, { qty: q })}
+                            labelledBy={`qty-${l.id}`}
+                          />
+                        </div>
+                      </div>
                     </li>
                   );
                 })}
               </ul>
+              <button
+                type="button"
+                className="order-panel__link order-panel__add"
+                onClick={onClose}
+                data-cursor="link"
+              >
+                + Add more photos
+              </button>
 
               {!WEB3FORMS_KEY ? (
                 <div className="order-panel__fallback">
-                  <p>Send this list to Niko from your own email app. Prices, sizes and delivery are agreed by reply.</p>
+                  <p>Send this order to Niko from your own email app. Prices and delivery are confirmed by reply.</p>
                   <a className="order-panel__primary" href={mailto} data-cursor="link">Email this order</a>
                 </div>
               ) : (
                 <form className="order-panel__form" onSubmit={submit} noValidate>
                   <p className="order-panel__hint">
-                    Niko replies by email with prices, sizes and delivery. <span aria-hidden="true">*</span> Required.
+                    Niko replies by email with prices and delivery. <span aria-hidden="true">*</span> Required.
                   </p>
 
                   <div className="field">
@@ -201,6 +223,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                       name="name"
                       type="text"
                       autoComplete="name"
+                      maxLength={100}
                       required
                       value={form.name}
                       onChange={e => update('name', e.target.value)}
@@ -219,6 +242,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                       type="email"
                       inputMode="email"
                       autoComplete="email"
+                      maxLength={254}
                       required
                       value={form.email}
                       onChange={e => update('email', e.target.value)}
@@ -235,7 +259,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                       name="note"
                       rows={4}
                       maxLength={NOTE_MAX}
-                      placeholder="Sizes, quantities, framing, a deadline…"
+                      placeholder="Framing, paper, a deadline, delivery address…"
                       value={form.note}
                       onChange={e => update('note', e.target.value)}
                       aria-describedby="order-note-count"
