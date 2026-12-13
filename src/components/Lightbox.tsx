@@ -8,6 +8,12 @@ import { trapTab, useModal } from '../hooks/useModal';
 
 const SWIPE_PX = 50;
 
+// Whether a viewer is open right now; read after a close so a quick
+// close → reopen (StrictMode in dev) doesn't step history back.
+let viewerOpen = false;
+type ViewerState = { lightbox?: boolean } | null;
+const onViewerEntry = () => !!(history.state as ViewerState)?.lightbox;
+
 /**
  * Full-screen viewer with the print order form beside the image (below it on
  * phones), so opening a photo goes straight to choosing a print. The small image (already loaded by the grid tile) shows
@@ -37,6 +43,23 @@ export function Lightbox({ photos, index, onClose, onChange }: {
     dialogRef.current?.querySelector<HTMLElement>('#lightbox-order')?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
+    };
+  }, [open]);
+
+  // The phone / browser Back button closes the viewer instead of leaving the
+  // page: opening adds a history entry, closing removes it again.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+  useEffect(() => {
+    if (!open) return;
+    viewerOpen = true;
+    if (!onViewerEntry()) history.pushState({ ...(history.state ?? {}), lightbox: true }, '');
+    const onPop = () => { if (!onViewerEntry()) onCloseRef.current(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      viewerOpen = false;
+      window.removeEventListener('popstate', onPop);
+      setTimeout(() => { if (!viewerOpen && onViewerEntry()) history.back(); }, 0);
     };
   }, [open]);
 
@@ -93,7 +116,10 @@ export function Lightbox({ photos, index, onClose, onChange }: {
       {/* Children (including every focusable control) only exist while open */}
       {p && (
         <>
-          <div className="lightbox__stage">
+          <div
+            className="lightbox__stage"
+            onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+          >
             <div
               className="lightbox__frame"
               key={p.file}
@@ -107,6 +133,7 @@ export function Lightbox({ photos, index, onClose, onChange }: {
                 onLoad={() => setLoaded(l => ({ ...l, [p.file]: true }))}
               />
             </div>
+            <button className="lightbox__close" onClick={onClose} aria-label="Close photo">✕ Close</button>
             <button className="lightbox__prev" onClick={prev} aria-label="Previous photo">← Prev</button>
             <button className="lightbox__next" onClick={next} aria-label="Next photo">Next →</button>
             <div className="lightbox__meta">

@@ -2541,6 +2541,8 @@ body:has(.lightbox.is-open) .order-bar {
 .lightbox__prev,
 .lightbox__next,
 .lightbox__meta { position: absolute; }
+/* The form has its own [ Close ]; this one is for phones, where the form sits below the photo */
+.lightbox__stage .lightbox__close { display: none; }
 .lightbox__panel {
   display: flex;
   flex-direction: column;
@@ -2589,6 +2591,23 @@ body:has(.lightbox.is-open) .order-bar {
   .lightbox__prev,
   .lightbox__next { bottom: 10px; }
   .lightbox__meta { bottom: 62px; }
+  /* Pinned to the screen, so it stays reachable while scrolling the form */
+  .lightbox__stage .lightbox__close {
+    display: inline-flex;
+    position: fixed;
+    z-index: 2;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(20,19,18,0.82);
+    border: 1px solid rgba(240,238,233,0.25);
+    color: #f0eee9;
+    font-size: 11px;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
   .lightbox__panel {
     height: auto;
     min-height: 38svh;

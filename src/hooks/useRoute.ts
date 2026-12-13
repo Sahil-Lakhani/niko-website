@@ -30,7 +30,12 @@ export function useRoute(): Route {
   });
 
   useEffect(() => {
-    const onPop = () => setRoute(read(true));
+    // Back/forward within the same page (e.g. closing the photo viewer)
+    // isn't a route change — keep the route so the page doesn't scroll.
+    const onPop = () => {
+      const next = read(true);
+      setRoute(prev => (prev.path === next.path && prev.hash === next.hash ? prev : next));
+    };
 
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
