@@ -68,8 +68,14 @@ export function About() {
       const idx = Math.min(Math.max(0, Math.floor(scrolledVh / SCROLL_PER_SLIDE)), SLIDES.length - 1);
       setActiveSlide(idx);
     };
+    // Sync once on mount too: a reload or a link to #about can land mid-section
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   return (

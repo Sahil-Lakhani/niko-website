@@ -56,9 +56,13 @@ export function Carousel3D() {
       img.draggable = false;
       const label = document.createElement('div');
       label.className = 'c3d__label';
-      label.innerHTML =
-        `<span class="c3d__place">${photo.place}</span>` +
-        `<span class="c3d__year">${photo.year}</span>`;
+      const place = document.createElement('span');
+      place.className = 'c3d__place';
+      place.textContent = photo.place;
+      const year = document.createElement('span');
+      year.className = 'c3d__year';
+      year.textContent = photo.year;
+      label.append(place, year);
       inner.appendChild(img);
       inner.appendChild(label);
       card.appendChild(inner);
