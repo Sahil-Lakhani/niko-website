@@ -4,15 +4,9 @@ import { photoSrc } from '../data/photos';
 import type { Photo } from '../data/photos';
 import { PrintOptions } from './PrintPicker';
 import { setPanelOpen } from '../order/selection';
-import { trapTab, useModal } from '../hooks/useModal';
+import { trapTab, useBackToClose, useModal } from '../hooks/useModal';
 
 const SWIPE_PX = 50;
-
-// Whether a viewer is open right now; read after a close so a quick
-// close → reopen (StrictMode in dev) doesn't step history back.
-let viewerOpen = false;
-type ViewerState = { lightbox?: boolean } | null;
-const onViewerEntry = () => !!(history.state as ViewerState)?.lightbox;
 
 /**
  * Full-screen viewer with the print order form beside the image (below it on
@@ -46,22 +40,8 @@ export function Lightbox({ photos, index, onClose, onChange }: {
     };
   }, [open]);
 
-  // The phone / browser Back button closes the viewer instead of leaving the
-  // page: opening adds a history entry, closing removes it again.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
-  useEffect(() => {
-    if (!open) return;
-    viewerOpen = true;
-    if (!onViewerEntry()) history.pushState({ ...(history.state ?? {}), lightbox: true }, '');
-    const onPop = () => { if (!onViewerEntry()) onCloseRef.current(); };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      viewerOpen = false;
-      window.removeEventListener('popstate', onPop);
-      setTimeout(() => { if (!viewerOpen && onViewerEntry()) history.back(); }, 0);
-    };
-  }, [open]);
+  // Phone / browser Back closes the viewer instead of leaving the page
+  useBackToClose(open, onClose);
 
   useModal(open, e => {
     // Arrow keys belong to the form (radio groups, quantity) while it has focus

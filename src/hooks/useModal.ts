@@ -79,3 +79,32 @@ export function trapTab(e: KeyboardEvent, root: HTMLElement | null) {
     first.focus();
   }
 }
+
+// ---------- Back button closes full-screen viewers ----------
+
+// How many viewers are open; checked after a close so a quick close → reopen
+// (StrictMode in dev, or one viewer handing over to another) keeps the entry.
+let openViewers = 0;
+const onViewerEntry = () => !!(history.state as { viewer?: boolean } | null)?.viewer;
+
+/**
+ * While `open`, the phone / browser Back button calls `onClose` instead of
+ * leaving the page: opening adds a history entry, closing removes it again.
+ */
+export function useBackToClose(open: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+
+  useEffect(() => {
+    if (!open) return;
+    openViewers++;
+    if (!onViewerEntry()) history.pushState({ ...(history.state ?? {}), viewer: true }, '');
+    const onPop = () => { if (!onViewerEntry()) onCloseRef.current(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      openViewers--;
+      window.removeEventListener('popstate', onPop);
+      setTimeout(() => { if (openViewers === 0 && onViewerEntry()) history.back(); }, 0);
+    };
+  }, [open]);
+}

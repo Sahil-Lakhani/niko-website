@@ -10,6 +10,8 @@ import { WEB3FORMS_KEY, orderLines, orderMailto, sendOrder } from '../order/send
 import type { OrderForm } from '../order/sendOrder';
 import { trapTab, useModal } from '../hooks/useModal';
 import { QtyStepper } from './PrintPicker';
+import { PhotoViewer } from './PhotoViewer';
+import type { Photo } from '../data/photos';
 
 const NOTE_MAX = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,6 +42,11 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
   const items = useSelection();
   const lines = orderLines(items);
   const prints = printCount(items);
+  // Each photo once, in order, for the full-screen viewer
+  const orderPhotos = lines.reduce<Photo[]>(
+    (all, l) => (all.includes(l.photo) ? all : [...all, l.photo]), [],
+  );
+  const [viewing, setViewing] = useState(-1); // index into orderPhotos
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [errors, setErrors] = useState<Errors>({});
 
@@ -148,7 +155,15 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                   const n = photoNumber(p.file);
                   return (
                     <li key={l.id} className="order-panel__item">
-                      <img src={photoSrc(p)} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
+                      <button
+                        type="button"
+                        className="order-panel__thumb"
+                        onClick={() => setViewing(orderPhotos.indexOf(p))}
+                        aria-label={`View photo ${n}, ${p.place} ${p.year}, full screen`}
+                        data-cursor="view"
+                      >
+                        <img src={photoSrc(p)} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
+                      </button>
                       <span className="order-panel__item-text">
                         <span className="order-panel__no">N° {n} · {p.file}.jpg</span>
                         <span>{p.place}, {p.year}</span>
@@ -301,6 +316,15 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
           )}
         </div>
       </div>
+
+      {viewing >= 0 && orderPhotos[viewing] && (
+        <PhotoViewer
+          photos={orderPhotos}
+          index={viewing}
+          onChange={setViewing}
+          onClose={() => setViewing(-1)}
+        />
+      )}
     </div>
   );
 }
