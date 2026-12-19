@@ -78,6 +78,7 @@ export function GalleryMobile() {
       <div className="section-head">
         <Reveal as="div" className="num">N° 02</Reveal>
         <MaskHeading as="h2" text={'Selected\nWorks'} delayStep={120} />
+        <Reveal as="span" variant="line" className="section-head__rule" delay={150} />
       </div>
 
       <div className="gallery-mobile">

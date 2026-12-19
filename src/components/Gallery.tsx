@@ -71,6 +71,7 @@ export function Gallery({ cols, speedMul }: GalleryProps) {
         <Reveal as="div" className="right" delay={300}>
           A non-chronological index of frames from the past decade. Light, place, time.
         </Reveal>
+        <Reveal as="span" variant="line" className="section-head__rule" delay={150} />
       </div>
 
       <div className="gallery" ref={wrapRef}>

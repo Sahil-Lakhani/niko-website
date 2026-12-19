@@ -442,7 +442,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   align-items: end;
   gap: 32px;
   padding: 52px var(--side-pad) 28px;
-  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+/* Divider under the heading: draws in from the left when it scrolls into view */
+.section-head__rule {
+  position: absolute;
+  left: var(--side-pad);
+  right: var(--side-pad);
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+  opacity: 1;
 }
 .section-head .num {
   font-family: "DM Mono", monospace;
@@ -717,8 +727,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- Selected / clients strip ---------- */
 
 .marquee {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
   overflow: hidden;
   padding: 22px 0;
   background: var(--paper);
@@ -948,7 +958,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- Footer ---------- */
 
 .footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--accent);
   padding: 36px var(--side-pad);
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -1213,6 +1223,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     opacity: 1 !important;
     clip-path: none !important;
   }
+  .section-head .num::before,
+  .about-slide__num::before { transition: none !important; transform: none !important; }
   .marquee__track,
   .hero__scroll .bar::after,
   .ct__dot { animation: none !important; }
@@ -1460,7 +1472,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .about-slide__index-row { grid-template-columns: 90px 1fr; }
   .about-slide__rule {
     height: 1px;
-    background: var(--line);
+    background: var(--accent);
     margin: 16px 0 20px;
     transform-origin: left center;
   }
@@ -2837,3 +2849,91 @@ body:has(.lightbox.is-open) .order-bar {
   .viewer, .viewer__frame { animation: none; }
   .order-panel__thumb img { transition: none; }
 }
+
+/* ---------- Grey accents: label bars and page-edge lines ---------- */
+
+/* Short bar before section labels ("▬ N° 02") */
+.section-head .num::before,
+.about-slide__num::before,
+.ct__col dt::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  margin-right: 12px;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+  background: var(--accent-ink);
+  transform-origin: left center;
+}
+.ct__col dt::before { width: 16px; margin-right: 10px; }
+/* Revealed labels: the bar grows in just after the text */
+.reveal.num::before,
+.reveal.about-slide__num::before {
+  transform: scaleX(0);
+  transition: transform 0.9s cubic-bezier(.7,0,.2,1) calc(var(--rd, 0ms) + 250ms);
+}
+.reveal.is-in.num::before,
+.reveal.is-in.about-slide__num::before { transform: scaleX(1); }
+
+/* Thin lines down both sides of the page, like the edge of a film strip */
+@media (min-width: 1100px) {
+  #root::before,
+  #root::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    z-index: 1; /* low: the names strip and About photo (z 2) sit above it; everything with a real layer stays on top */
+    pointer-events: none;
+    /* Multiply: a fine grey on the paper, near-invisible over photos */
+    mix-blend-mode: multiply;
+    background: linear-gradient(to bottom, transparent, var(--accent-soft) 18%, var(--accent-soft) 82%, transparent);
+  }
+  #root::before { left: calc(var(--side-pad) / 2); }
+  #root::after { right: calc(var(--side-pad) / 2); }
+}
+@media print {
+  #root::before,
+  #root::after { display: none; }
+}
+
+/* ================================================================
+   Dark bands: the names strip and the footer use the site's ink
+   colour with light text, so the page isn't all off-white.
+   ================================================================ */
+
+/* Names strip: a full-width dark band between the gallery and About */
+.marquee {
+  background: var(--ink);
+  border-color: var(--ink);
+  position: relative;
+}
+/* Names fade out at the band's ends instead of being sliced off */
+.marquee::before,
+.marquee::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 72px;
+  z-index: 1;
+  pointer-events: none;
+}
+.marquee::before { left: 0; background: linear-gradient(to right, var(--ink), transparent); }
+.marquee::after { right: 0; background: linear-gradient(to left, var(--ink), transparent); }
+.marquee__track { color: var(--paper); }
+.marquee__track .dot { background: var(--paper); }
+
+/* Footer (gallery page, 404) */
+.footer {
+  background: var(--ink);
+  border-top-color: var(--ink);
+  color: var(--paper);
+}
+
+/* The page-edge lines pass behind the black names strip and the About photo */
+.marquee,
+.about-left { z-index: 2; }
