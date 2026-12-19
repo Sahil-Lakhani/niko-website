@@ -20,7 +20,7 @@ No test runner is configured.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` and set `WEB3FORMS_KEY` to a Web3Forms access key. The key is read at build time. Without it, the order form is disabled and the panel offers an "Email this order" mailto link instead. Never commit `.env.local`.
+Copy `.env.example` to `.env.local` and set `VITE_WEB3FORMS_KEY` to a Web3Forms access key. The key is read at build time. Without it, the order form is disabled and the panel says ordering is temporarily unavailable. The name must start with `VITE_`, or Vite won't expose it to the page. Never commit `.env.local`.
 
 ## Stack
 
@@ -57,7 +57,7 @@ src/
 ├── order/
 │   ├── options.ts         Print sizes, resolutions, quantity limits, labels
 │   ├── selection.ts       Order store (useSyncExternalStore) + localStorage
-│   └── sendOrder.ts       Builds subject/body, Web3Forms POST, mailto fallback
+│   └── sendOrder.ts       Builds subject/body, Web3Forms POST
 └── components/
     ├── Nav.tsx            Fixed nav, hamburger on mobile, active link state
     ├── Cursor.tsx         Custom cursor (desktop only)
@@ -76,7 +76,7 @@ src/
     ├── GalleryPage.tsx    /gallery: category filter + full grid + viewer
     ├── PrintPicker.tsx    Modal: size, resolution, quantity; also exports QtyStepper
     ├── OrderBar.tsx       Bottom pill showing print count, opens OrderPanel
-    └── OrderPanel.tsx     Editable order list, customer form, send/mailto
+    └── OrderPanel.tsx     Editable order list, customer form, send
 ```
 
 `src/App.css` and `src/components/Footer.tsx` are not present in the current structure. Do not reintroduce them without a reason.
@@ -141,7 +141,7 @@ This is the main piece of custom functionality.
 6. **Send.** When `VITE_WEB3FORMS_KEY` is set, `sendOrder` POSTs to `https://api.web3forms.com/submit`. Subject:
    `Order a print — N prints (N° 02, 07, …)`
    The body lists, per line: image file name, photo number, place and year, size (cm and inches), resolution, and quantity. There is a hidden honeypot field `botcheck`.
-   Without the key, the panel shows the mailto link (`buildOrder` produces the same text), so the photographer reads the same content either way.
+   Without the key, the panel shows "Ordering is temporarily unavailable" instead of the form. On a failed send the panel offers Retry.
 
 Order state is shared through a module-level store with no provider. Modals use `useModal`, which keeps a stack so Escape closes only the top dialog, and keeps page scroll locked until the last one closes.
 
@@ -158,7 +158,7 @@ Order state is shared through a module-level store with no provider. Modals use 
 | Carousel and About photos | `HERO_PHOTOS` and `MOBILE_HERO_PHOTOS` in `photos.ts`; `ABOUT_PHOTOS` |
 | Print sizes, resolutions, quantity limits, default size/resolution | `src/order/options.ts` |
 | Studio email (contact, order fallback) | `src/data/site.ts` (`EMAIL`) |
-| Web3Forms key | `.env.local`: `WEB3FORMS_KEY` (rebuild after changing) |
+| Web3Forms key | `.env.local`: `VITE_WEB3FORMS_KEY` (rebuild after changing) |
 | Contact social links, agency links | `LINKS` in `src/components/Contact.tsx` |
 | Nav links | `LINKS` in `src/components/Nav.tsx` |
 | Colours and layout | CSS custom properties at the top of `src/index.css` |

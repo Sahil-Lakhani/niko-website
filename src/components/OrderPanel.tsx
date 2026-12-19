@@ -6,7 +6,7 @@ import type { ResolutionId, SizeId } from '../order/options';
 import {
   printCount, removeItems, removeItem, updateItem, useSelection,
 } from '../order/selection';
-import { WEB3FORMS_KEY, orderLines, orderMailto, sendOrder } from '../order/sendOrder';
+import { WEB3FORMS_KEY, orderLines, sendOrder } from '../order/sendOrder';
 import type { OrderForm } from '../order/sendOrder';
 import { trapTab, useModal } from '../hooks/useModal';
 import { QtyStepper } from './PrintPicker';
@@ -106,7 +106,6 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
   };
 
   const sending = status.kind === 'sending';
-  const mailto = orderMailto(lines, form);
   const count = `${prints} ${prints === 1 ? 'print' : 'prints'}`;
 
   return (
@@ -221,8 +220,7 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
 
               {!WEB3FORMS_KEY ? (
                 <div className="order-panel__fallback">
-                  <p>Send this order to Niko from your own email app. Prices and delivery are confirmed by reply.</p>
-                  <a className="order-panel__primary" href={mailto} data-cursor="link">Email this order</a>
+                  <p>Ordering is temporarily unavailable. Please try again later.</p>
                 </div>
               ) : (
                 <form className="order-panel__form" onSubmit={submit} noValidate>
@@ -301,7 +299,6 @@ export function OrderPanel({ form, setForm, onSent, onClose }: {
                         <button type="button" className="order-panel__secondary" onClick={() => submit()} data-cursor="link">
                           Retry
                         </button>
-                        <a className="order-panel__link" href={mailto} data-cursor="link">Email the order instead</a>
                       </div>
                     </div>
                   )}

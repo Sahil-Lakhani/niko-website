@@ -1,13 +1,12 @@
 import { NIKO_PHOTOS, photoNumber } from '../data/photos';
 import type { Photo } from '../data/photos';
-import { EMAIL } from '../data/site';
 import { resolutionLabel, sizeLabel, sizeLabelInches } from './options';
 import type { OrderItem } from './selection';
 
 const ENDPOINT = 'https://api.web3forms.com/submit';
 
 /** Public Web3Forms access key (empty when not configured). */
-export const WEB3FORMS_KEY = (import.meta.env.WEB3FORMS_KEY ?? '').trim();
+export const WEB3FORMS_KEY = (import.meta.env.VITE_WEB3FORMS_KEY ?? '').trim();
 
 export interface OrderForm {
   name: string;
@@ -35,8 +34,7 @@ export function orderLines(items: readonly OrderItem[]): OrderLine[] {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Subject and plain-text body for an order. Used for both the Web3Forms call
- * and the mailto fallback, so the photographer always reads the same text.
+ * Subject and plain-text body for an order, sent through Web3Forms.
  */
 export function buildOrder(
   lines: readonly OrderLine[],
@@ -69,12 +67,6 @@ export function buildOrder(
   if (note) out.push('', 'Note:', note);
 
   return { subject, message: out.join('\n') };
-}
-
-/** mailto: link to the studio, pre-filled with the same order text. */
-export function orderMailto(lines: readonly OrderLine[], form: Pick<OrderForm, 'name' | 'email' | 'note'>): string {
-  const { subject, message } = buildOrder(lines, form);
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
 }
 
 /** POST the order to Web3Forms. Never throws. */
